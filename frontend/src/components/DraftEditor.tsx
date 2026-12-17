@@ -32,13 +32,33 @@ export function DraftEditor({
   const canDecide = item.status === "open";
   const canSend = item.status === "approved";
 
+  const wordCount = draftText.trim() ? draftText.trim().split(/\s+/).length : 0;
+
   return (
-    <div className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-navy">Remediation Draft</h4>
-        <span className="rounded bg-sand px-2 py-0.5 text-xs font-medium text-slate-700">
-          Status: {item.status}
-        </span>
+    <div className="space-y-4 rounded-sm border border-gold/45 bg-[#fcfaf6] p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-mono text-xs font-semibold uppercase tracking-widest text-navy">
+          Remediation Draft
+        </h4>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[11px] text-slate-500">{wordCount} words</span>
+          <button
+            type="button"
+            disabled={!draftText.trim()}
+            onClick={() => {
+              navigator.clipboard.writeText(draftText);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            }}
+            className="inline-flex items-center gap-1 rounded-sm border border-gold/50 bg-white px-2 py-0.5 font-mono text-[10px] uppercase text-navy hover:border-navy disabled:opacity-40"
+          >
+            {copied ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3 text-gold" />}
+            {copied ? "Copied" : "Copy"}
+          </button>
+          <span className="rounded-sm bg-sand px-2 py-0.5 font-mono text-[11px] font-medium uppercase text-slate-700">
+            {item.status}
+          </span>
+        </div>
       </div>
 
       <textarea
