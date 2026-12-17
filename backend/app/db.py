@@ -1,7 +1,10 @@
 from collections.abc import Generator
+from pathlib import Path
 from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from app.config import get_settings
+
+_ROOT_DB = Path(__file__).resolve().parents[2] / "retract.db"
 
 
 class Base(DeclarativeBase):
@@ -9,6 +12,8 @@ class Base(DeclarativeBase):
 
 
 def _build_engine(database_url: str):
+    if database_url == "sqlite:///./retract.db":
+        database_url = f"sqlite:///{_ROOT_DB.as_posix()}"
     connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
     eng = create_engine(database_url, connect_args=connect_args, future=True)
     if database_url.startswith("sqlite"):
