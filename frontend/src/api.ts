@@ -31,9 +31,15 @@ function buildApiUrl(path: string): string {
   if (!path.startsWith("/") || path.includes("..") || path.startsWith("//")) {
     throw new ApiError("INVALID_PATH", "Invalid API path", 400);
   }
-  const base = API_URL.replace(/\/+$/, "");
+  const [rawPathname, rawQuery] = path.split("?", 2);
+  const safeSegments = rawPathname
+    .split("/")
+    .filter((seg) => seg.length > 0)
+    .map((seg) => encodeURIComponent(decodeURIComponent(seg)));
+  const safePath = `/${safeSegments.join("/")}${rawQuery !== undefined ? `?${rawQuery}` : ""}`;
+  const base = API_URL.endsWith("/") ? API_URL.slice(0, -1) : API_URL;
   const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost";
-  const url = new URL(`${base}${path}`, origin);
+  const url = new URL(`${base}${safePath}`, origin);
   if (base.startsWith("http://") || base.startsWith("https://")) {
     const baseUrl = new URL(base);
     if (url.origin !== baseUrl.origin) {
