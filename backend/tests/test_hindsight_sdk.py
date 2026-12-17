@@ -108,3 +108,37 @@ async def test_hindsight_delete_uses_sdk_documents_api():
         bank_id="test-bank",
         document_id="promise:c1:1:1",
     )
+
+
+@pytest.mark.asyncio
+async def test_hindsight_reflect_drops_unrelated_or_empty_resolved_sources():
+    store = HindsightMemoryStore(base_url="http://localhost:8888", api_key="test", bank_id="test-bank")
+    reflect_model = ReflectResponse.from_dict(
+        {
+            "text": "Suggest grandfathering.",
+            "based_on": {
+                "memories": [
+                    {
+                        "id": "fact-unmatched",
+                        "text": "Specific decision about Acme Corp SSO",
+                        "document_id": None,
+                        "tags": ["kind:decision"],
+                    }
+                ]
+            },
+        }
+    )
+    # Recall returns an empty-text hit and an unrelated document
+    recall_model = RecallResponse.from_dict(
+        {
+            "results": [
+                {"id": "x1", "text": "", "document_id": "decision:empty", "tags": ["kind:decision"]},
+                {"id": "x2", "text": "Completely unrelated decision about rate limits", "document_id": "decision:unrelated", "tags": ["kind:decision"]},
+            ]
+        }
+    )
+    store._client.areflect = AsyncMock(return_value=reflect_model)
+    store._client.arecall = AsyncMock(return_value=recall_model)
+
+    reflection = await store.reflect(query="What should we do?", tags=["kind:decision"])
+    assert reflection.sources == []

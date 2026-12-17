@@ -154,13 +154,14 @@ class HindsightMemoryStore:
         return Reflection(text=text, sources=sources)
 
     async def _resolve_document_id(self, fact_text: str, tags: list[str] | None) -> str:
+        fact_norm = fact_text.strip()
+        if not fact_norm:
+            return ""
         try:
-            hits = await self.recall(query=fact_text, tags=tags, max_tokens=512, budget="low")
+            hits = await self.recall(query=fact_norm, tags=tags, max_tokens=512, budget="low")
             for h in hits:
-                if h.document_id and (fact_text in h.text or h.text in fact_text):
-                    return h.document_id
-            for h in hits:
-                if h.document_id:
+                h_text = (h.text or "").strip()
+                if h.document_id and h_text and (fact_norm in h_text or h_text in fact_norm):
                     return h.document_id
         except Exception:
             pass
