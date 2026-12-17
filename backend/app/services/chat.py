@@ -1,26 +1,12 @@
-from datetime import timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.errors import ConflictError, NotFoundError
 from app.llm.client import LLMClient
 from app.llm.prompts import REPLY
 from app.memory.base import Hit, MemoryStore
-from app.models import Customer, Message, Policy, Promise, utcnow
+from app.models import Customer, Message, Policy, Promise
 from app.services.extractor import capture, store_promise
-
-
-def get_effective_policies(db: Session) -> list[Policy]:
-    """Return the latest policy version per key whose effective_at <= now."""
-    now = utcnow()
-    all_policies = list(
-        db.scalars(select(Policy).order_by(Policy.key.asc(), Policy.version.desc())).all()
-    )
-    latest_by_key: dict[str, Policy] = {}
-    for p in all_policies:
-        eff = p.effective_at if p.effective_at.tzinfo else p.effective_at.replace(tzinfo=timezone.utc)
-        if eff <= now and p.key not in latest_by_key:
-            latest_by_key[p.key] = p
-    return list(latest_by_key.values())
+from app.services.policy import get_effective_policies
 
 
 async def reply(
@@ -116,7 +102,7 @@ async def retry_capture(
     if msg.role != "agent":
         raise ConflictError("Only agent messages can be captured for promises")
 
-    policies = get_effective_policies(db)
+    policies = get_effective_policies(db, at=msg.created_at)
     policy_by_key = {p.key: p for p in policies}
 
     extracted = await capture(msg, policies, llm)

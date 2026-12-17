@@ -6,6 +6,33 @@ from app.memory.base import MemoryStore
 from app.models import Change, Policy, utcnow
 
 
+def _as_utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def get_effective_policies(db: Session, at: datetime | None = None) -> list[Policy]:
+    """Return the latest policy version per key whose effective_at <= at (default now)."""
+    ref = _as_utc(at) if at is not None else utcnow()
+    all_policies = list(
+        db.scalars(select(Policy).order_by(Policy.key.asc(), Policy.version.desc())).all()
+    )
+    latest_by_key: dict[str, Policy] = {}
+    for p in all_policies:
+        if _as_utc(p.effective_at) <= ref and p.key not in latest_by_key:
+            latest_by_key[p.key] = p
+    return list(latest_by_key.values())
+
+
+def compute_active_policy_ids(policies: list[Policy], at: datetime | None = None) -> set[int]:
+    """Derive active policy IDs from effective_at (latest version <= at per key)."""
+    ref = _as_utc(at) if at is not None else utcnow()
+    best_by_key: dict[str, Policy] = {}
+    for p in sorted(policies, key=lambda x: (x.key, -x.version)):
+        if _as_utc(p.effective_at) <= ref and p.key not in best_by_key:
+            best_by_key[p.key] = p
+    return {p.id for p in best_by_key.values()}
+
+
 async def create_policy(
     db: Session,
     memory: MemoryStore,

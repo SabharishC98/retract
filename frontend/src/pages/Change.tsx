@@ -46,7 +46,17 @@ export function Change() {
     return () => clearInterval(timer);
   }, [changes]);
 
-  const activePolicies = policies.filter((p) => p.active);
+  const nowMs = Date.now();
+  const activePolicies = Object.values(
+    policies
+      .filter((p) => new Date(p.effective_at).getTime() <= nowMs)
+      .reduce<Record<string, Policy>>((acc, p) => {
+        if (!acc[p.key] || p.version > acc[p.key].version) {
+          acc[p.key] = p;
+        }
+        return acc;
+      }, {})
+  );
   const currentPolicy = activePolicies.find((p) => p.key === selectedKey);
 
   async function handlePublish(e: React.FormEvent) {

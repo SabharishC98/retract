@@ -199,6 +199,76 @@ def test_production_rejects_default_keys():
         s.validate_production_keys()
 
 
+def test_future_dated_policy_derives_active_from_effective_at(client, app_headers, db_session):
+    from datetime import datetime, timedelta, timezone
+    from app.models import Policy
+
+    client.post(
+        "/api/policies",
+        headers=app_headers,
+        json={"key": "sso-policy", "text": "v1 SSO", "effective_at": "2026-01-01T00:00:00Z"},
+    )
+    future_ts = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+    client.post(
+        "/api/policies/sso-policy/changes",
+        headers=app_headers,
+        json={"new_text": "v2 future SSO", "effective_at": future_ts},
+    )
+    pols = client.get("/api/policies", headers=app_headers).json()
+    by_ver = {p["version"]: p for p in pols}
+    assert by_ver[1]["active"] is True
+    assert by_ver[2]["active"] is False
+
+    # Now move v2 effective_at into the past without flipping DB .active manually
+    v2 = db_session.query(Policy).filter(Policy.key == "sso-policy", Policy.version == 2).one()
+    v2.effective_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    db_session.commit()
+
+    pols2 = client.get("/api/policies", headers=app_headers).json()
+    by_ver2 = {p["version"]: p for p in pols2}
+    assert by_ver2[2]["active"] is True
+    assert by_ver2[1]["active"] is False
+
+
+def test_retry_capture_uses_policies_effective_at_message_created_at(client, app_headers, db_session, fake_llm):
+    from datetime import datetime, timedelta, timezone
+    from app.models import Message
+
+    client.post(
+        "/api/customers",
+        headers=app_headers,
+        json={"name": "TimeCust", "plan": "Pro", "deal_value": 20000},
+    )
+    client.post(
+        "/api/policies",
+        headers=app_headers,
+        json={"key": "sso-policy", "text": "v1 SSO on Pro", "effective_at": "2026-01-01T00:00:00Z"},
+    )
+    fake_llm.fail_json = True
+    resp = client.post(
+        "/api/chat",
+        headers=app_headers,
+        json={"customer_id": 1, "conversation_id": "c-time", "text": "SSO?", "use_memory": False},
+    )
+    msg_id = resp.json()["reply"]["id"]
+
+    # Backdate message to Feb 2026, then publish v2 effective March 2026
+    msg = db_session.get(Message, msg_id)
+    msg.created_at = datetime(2026, 2, 1, tzinfo=timezone.utc)
+    db_session.commit()
+
+    client.post(
+        "/api/policies/sso-policy/changes",
+        headers=app_headers,
+        json={"new_text": "v2 Enterprise only", "effective_at": "2026, 3, 1".replace(", ", "-") + "T00:00:00Z"},
+    )
+
+    fake_llm.fail_json = False
+    retry_resp = client.post(f"/api/chat/{msg_id}/retry-capture", headers=app_headers)
+    assert retry_resp.status_code == 200
+    assert retry_resp.json()["promises"][0]["policy_version"] == 1
+
+
 @pytest.mark.asyncio
 async def test_groq_client_repair_retry():
     client = GroqLLMClient(api_key="test-key", model="openai/gpt-oss-120b")

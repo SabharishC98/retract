@@ -12,10 +12,23 @@ router = APIRouter(prefix="/policies", tags=["policies"], dependencies=[Depends(
 
 @router.get("", response_model=list[PolicyOut])
 def list_policies(db: Session = Depends(get_db)) -> list[PolicyOut]:
-    rows = db.scalars(
-        select(Policy).order_by(Policy.key.asc(), Policy.version.desc())
-    ).all()
-    return [PolicyOut.model_validate(r) for r in rows]
+    rows = list(
+        db.scalars(
+            select(Policy).order_by(Policy.key.asc(), Policy.version.desc())
+        ).all()
+    )
+    active_ids = policy_service.compute_active_policy_ids(rows)
+    return [
+        PolicyOut(
+            id=r.id,
+            key=r.key,
+            version=r.version,
+            text=r.text,
+            effective_at=r.effective_at,
+            active=(r.id in active_ids),
+        )
+        for r in rows
+    ]
 
 
 @router.post("", response_model=PolicyOut, status_code=status.HTTP_201_CREATED)
