@@ -30,13 +30,6 @@ export function Memory() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="font-serif text-2xl font-bold text-navy">Hindsight Memory Search</h2>
-        <p className="text-xs text-slate-600">
-          Query retained promises, policies, and past human decisions directly from the Hindsight bank.
-        </p>
-      </div>
-
       <form
         onSubmit={handleSearch}
         className="flex flex-wrap gap-2 rounded-xl border border-slate-300 bg-white p-4 shadow-sm"

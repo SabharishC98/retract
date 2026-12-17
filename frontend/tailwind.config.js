@@ -4,9 +4,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        sand: "#e8e0d2",
-        gold: "#b89a5a",
-        navy: "#0e1d61",
+        sand: "#efeee7",
+        gold: "#789575",
+        navy: "#1d271f",
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],

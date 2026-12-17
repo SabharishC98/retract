@@ -235,7 +235,7 @@ export function Chat() {
                 <button
                   type="submit"
                   disabled={sending || !input.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-sm bg-navy px-4 py-2 text-sm font-semibold text-white shadow-[2px_2px_0px_#b89a5a] transition hover:bg-navy/95 active:translate-y-0.5 disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 rounded-sm bg-navy px-4 py-2 text-sm font-semibold text-white shadow-[2px_2px_0px_#789575] transition hover:bg-navy/95 active:translate-y-0.5 disabled:opacity-40"
                 >
                   {sending ? <Loader2 className="h-4 w-4 animate-spin text-gold" /> : <Send className="h-4 w-4 text-gold" />}
                   Send

@@ -184,7 +184,7 @@ export function Cases() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-sm border border-gold/45 bg-[#fcfaf6] p-4 shadow-sm">
+      <div className="space-y-3 rounded-sm border border-gold/45 bg-[#fbfaf5] p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <label className="font-mono text-xs font-medium text-slate-600">
@@ -252,7 +252,7 @@ export function Cases() {
       </div>
 
       {toast && (
-        <div className="rounded-sm border border-navy bg-navy px-4 py-2.5 font-mono text-xs font-medium text-gold shadow-[3px_3px_0px_#b89a5a]">
+        <div className="rounded-sm border border-navy bg-navy px-4 py-2.5 font-mono text-xs font-medium text-gold shadow-[3px_3px_0px_#789575]">
           ✓ {toast}
         </div>
       )}
@@ -292,10 +292,10 @@ export function Cases() {
             ) : (
               detail && (
                 <>
-                  <div className="space-y-3 rounded-sm border border-gold/50 bg-[#fcfaf6] p-5 shadow-[3px_3px_0px_rgba(14,29,97,0.08)]">
+                  <div className="space-y-3 rounded-sm border border-gold/50 bg-[#fbfaf5] p-5 shadow-[3px_3px_0px_rgba(29,39,31,0.08)]">
                     <div className="flex flex-wrap items-start justify-between gap-2 border-b border-gold/30 pb-3">
                       <div>
-                        <div className="font-mono text-[10px] uppercase tracking-widest text-gold">
+                        <div className="font-mono text-[10px] uppercase tracking-widest text-[#526d54]">
                           Exhibit // {detail.case.document_id}
                         </div>
                         <h3 className="font-serif text-2xl font-bold text-navy">
@@ -306,7 +306,7 @@ export function Cases() {
                           {detail.case.renewal_date ? ` · Renews ${detail.case.renewal_date}` : ""}
                         </p>
                       </div>
-                      <span className="tabular-nums rounded-sm border border-navy bg-navy px-3 py-1 font-mono text-xs font-bold text-gold">
+                      <span className="tabular-nums rounded-sm border border-navy bg-navy px-3 py-1 font-mono text-xs font-bold text-[#b9cab6]">
                         RISK {detail.case.risk_score.toFixed(1)} / 100
                       </span>
                     </div>

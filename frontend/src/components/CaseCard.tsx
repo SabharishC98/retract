@@ -26,8 +26,8 @@ export function CaseCard({ item, selected, onSelect }: CaseCardProps) {
       onClick={onSelect}
       className={`w-full rounded-sm border p-3.5 text-left transition ${
         selected
-          ? "border-navy border-l-4 bg-[#fcfaf6] shadow-[3px_3px_0px_#0e1d61]"
-          : "border-gold/40 bg-[#fcfaf6]/85 hover:border-navy/50 hover:bg-[#fcfaf6]"
+          ? "border-navy border-l-4 bg-[#fbfaf5] shadow-[3px_3px_0px_#1d271f]"
+          : "border-gold/40 bg-[#fbfaf5]/85 hover:border-navy/50 hover:bg-[#fbfaf5]"
       }`}
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
