@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -17,6 +18,14 @@ from eval.baselines import EvalDoc, PlainVectorRetriever, retrieve_hindsight, re
 
 EVAL_BANK_ID = "retract-eval"
 VERDICT_CACHE_PATH = Path(__file__).resolve().parent / "verdict_cache.json"
+
+
+def _verdict_cache_key(model: str, system_prompt: str, user_prompt: str) -> str:
+    """Key a verdict by the complete model and prompt inputs that produced it."""
+    payload = json.dumps(
+        [model, system_prompt, user_prompt], ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def _load_verdict_cache() -> dict[str, str]:
@@ -39,9 +48,8 @@ def _compute_metrics(tp: int, fp: int, fn: int) -> tuple[float, float, float]:
     return round(precision, 4), round(recall, 4), round(f1, 4)
 
 
-async def _judge_item(llm: LLMClient, item: dict) -> str:
-    """Use live Groq LLM judge with only what the product would know (no label leakage)."""
-    user_prompt = (
+def _judge_prompt(item: dict) -> str:
+    return (
         f"Customer Plan: {item['customer_plan']}\n"
         f"Promise Date: {item['promise_date']}\n"
         f"Policy Key: {item['policy_key']}\n"
@@ -51,6 +59,11 @@ async def _judge_item(llm: LLMClient, item: dict) -> str:
         f"Promise Exact Quote: \"{item['quote']}\"\n"
         f"Conditional: {item['conditional']}\n"
     )
+
+
+async def _judge_item(llm: LLMClient, item: dict) -> str:
+    """Use live Groq LLM judge with only what the product would know (no label leakage)."""
+    user_prompt = _judge_prompt(item)
     res = await llm.complete_json(JUDGE, user_prompt, VerdictResult)
     return res.verdict
 
@@ -135,7 +148,8 @@ async def _run_single_pass(
             was_recalled = doc_id in recalled_by_policy[item["policy_key"]]
             predicted_affected = False
             if was_recalled:
-                cache_key = f"r{run_index}:{method_name}:{item['id']}"
+                model = getattr(llm, "_model", get_settings().groq_model)
+                cache_key = f"r{run_index}:{method_name}:{_verdict_cache_key(model, JUDGE, _judge_prompt(item))}"
                 verdict = verdict_cache.get(cache_key)
                 if verdict is None:
                     async with judge_sem:

@@ -68,6 +68,10 @@ class FakeLLMClient:
             if "Conditional: True" in user:
                 return model_cls.model_validate({"verdict": "unsure", "reason": "Promise is conditional."})
             return model_cls.model_validate({"verdict": "affected", "reason": "New policy removes Pro SSO."})
+        if name == "PolicySubjectMatch":
+            return model_cls.model_validate(
+                {"relevant": True, "reason": "Offline fixture treats recalled promise as relevant."}
+            )
         if name == "_SuggestionClassification":
             return model_cls.model_validate(
                 {"action": "grandfather", "rationale": "Consistent with prior approved grandfathering decisions."}

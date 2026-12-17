@@ -2,74 +2,99 @@
 
 **An agent that fixes what a company already told customers when a fact changes.**
 
-Support chat → promises captured → policy changes → affected customers found through Hindsight → outreach drafts → human approve/edit/reject → decision retained → next change handled better.
+Support chat → promises captured → policy changes → affected promises found through Hindsight → outreach drafts → human approve/edit/reject → decision retained → the next change handled better.
 
----
+## The problem
 
-## The Problem
-When a SaaS policy changes (e.g., moving SAML SSO from Pro to Enterprise), support teams rarely know which customers were already promised the old terms in past chats. Retract captures agent commitments verbatim, discovers affected promises via **Hindsight** (`recall`), ranks customers by deal value and renewal urgency, drafts transparent remediation messages, and learns from human decisions (`retain` + `reflect`) so future policy changes surface grounded precedent suggestions.
+When a SaaS policy changes (for example, moving SAML SSO from Pro to Enterprise), support teams rarely know which customers were already promised the old terms in earlier conversations. Retract records agent commitments verbatim, searches remembered promise evidence, ranks potential impact, drafts transparent remediation for human review, and retains human decisions so future changes can surface relevant precedent.
 
-## 60-Second Demo
-1. Start the stack (`docker compose up` or local backend + frontend) and seed the database (`POST /api/admin/seed` with `X-Admin-Key`).
-2. In **Policy Changes**, publish a change to `sso-policy` moving SAML SSO from Pro to Enterprise.
-3. Toggle **Hindsight Memory: OFF** and run **Analyze** → `0` candidates found.
-4. Toggle **Hindsight Memory: ON** and run **Analyze** → affected Pro customers are discovered and ranked by risk score.
-5. In **Cases**, review the exact quote, edit the draft, **Approve** with a reason, and trigger **Simulated Send**.
-6. Publish a second change (`data-retention`) → **Cases** displays a **Learned Suggestion** (`grandfather` / `notify` / `offer`) backed by Hindsight `reflect` precedent sources.
+## Demo and deployment
 
-See [docs/DEMO.md](docs/DEMO.md) for the full walkthrough.
+- **Local app:** [http://localhost:5173](http://localhost:5173) after starting the stack below. This is a local address, not a public deployment.
+- **Public live app:** No production homepage or GitHub Pages deployment is configured. Do not treat the local URL as a public live URL.
+- **Demo video:** Not present in this checkout yet. Add the team's actual recording before linking it here.
+- **Screenshots:** No product screenshots are present in this checkout yet. Add unaltered screenshots captured from the running app before linking them here.
+- The step-by-step script is in [docs/DEMO.md](docs/DEMO.md).
 
 ## Setup
-```bash
-cp .env.example .env
-# Fill in HINDSIGHT_URL, HINDSIGHT_API_KEY, HINDSIGHT_BANK_ID, GROQ_API_KEY
+
+Copy `.env.example` to `.env` and supply working Hindsight and Groq configuration locally. Do not commit secrets.
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env with the service URL, keys, and local application keys.
 docker compose up --build
 ```
 
-Or run locally:
-```bash
-# Backend
-cd backend
-python -m venv .venv && .venv/Scripts/activate  # or source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+The UI is served at `http://localhost:5173`; the API health check is at `http://localhost:8000/api/health`. The API uses the configured Hindsight instance and Groq API; the compose file does not start a Hindsight server for you.
 
-# Frontend
+For a dependency-clean frontend build:
+
+```powershell
 cd frontend
-npm install
-npm run dev
+npm ci
+npm run build
 ```
+
+For backend regression tests with the pinned backend dependencies installed:
+
+```powershell
+cd backend
+python -m pytest -q
+```
+
+## How retrieval works
+
+The impact analyzer performs **two Hindsight recall passes** and deduplicates hits by document ID:
+
+1. The targeted pass runs five policy-focused query variants with both `kind:promise` and `policy:<changed-key>` tags.
+2. The broader recovery pass runs the old and new policy text with only the `kind:promise` tag. Because these results can belong to other policy keys, a cross-policy hit must pass an LLM subject-relevance check before it can be judged or made into a case. An unrelated hit is skipped. A relevant but misfiled hit is compared against the changed policy's old version, not a same-numbered version from a different policy namespace.
+
+Only recalled document IDs are hydrated from SQLite, and only live promises are considered. Customer tier is considered during verdict judging; risk-ranked drafts are created only for affected promises. Human review remains required. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/HINDSIGHT.md](docs/HINDSIGHT.md), and [docs/DECISIONS.md](docs/DECISIONS.md) for more detail.
+
+## Evaluation results
+
+`backend/eval/dataset.json` currently contains **72 cases**. The live evaluation compares memory off, a local `all-MiniLM-L6-v2` cosine-search baseline (0.25 policy-key threshold; 0.35 broad-recall threshold), and Hindsight retrieval, with the same LLM judge applied to recalled cases. Run it from `backend/` with live Hindsight and Groq services:
+
+```powershell
+python -m eval.run_eval --runs 3
+```
+
+The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions. A completed live run and results file were not available for this pass, so **no benchmark numbers are published here**. Do not infer evaluation results from tests, caches, or partial runs. If Groq quota prevents three runs, retry with `--runs 1`, label the report as a single run, and document that limitation.
+
+| Method | Retrieval recall | Precision | End-to-end recall | F1 | Latency |
+| --- | --- | --- | --- | --- | --- |
+| Memory off | Not run | Not run | Not run | Not run | Not run |
+| Plain vector search | Not run | Not run | Not run | Not run | Not run |
+| Hindsight | Not run | Not run | Not run | Not run | Not run |
 
 ## Architecture
+
+```text
+Support Chat ──► Reply (Groq + Hindsight recall)
+                    │
+                    ▼
+          Promise extractor (exact quote validation)
+                    │
+                    ▼
+      SQLite promise + Hindsight kind:promise record
+                    │
+Policy change ─► targeted + broad recall ─► subject check for cross-policy hits
+                    │                         │
+                    └── SQLite hydration ◄────┘
+                              │
+                    Judge → Rank → Draft
+                              │
+          Human review → Hindsight retain → reflect on later changes
 ```
-Support Chat ──► Reply (Groq openai/gpt-oss-120b + Hindsight Recall)
-                    │
-                    ▼
-             Promise Extractor (exact substring quote check)
-                    │
-                    ▼
-      SQLite (Promise) + Hindsight (kind:promise)
-                    │
-Policy Change ──────┼──► Impact Analyzer (Hindsight recall ─► SQLite hydrate ─► Judge ─► Rank ─► Draft)
-                    │
-                    ▼
-        Human Review (Approve / Edit / Reject / Simulated Send)
-                    │
-                    ▼
-         Hindsight Retain (kind:decision) ──► Hindsight Reflect (next change suggestions)
-```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/HINDSIGHT.md](docs/HINDSIGHT.md).
+## Feature freeze
 
-## Evaluation Results
-Run `python -m eval.run_eval` inside `backend/` (requires live `HINDSIGHT_URL` and `GROQ_API_KEY`) to benchmark across 64 cases in `dataset.json` (3 runs, mean and min–max range):
-1. `memory_off`
-2. `plain_vector_search` (`sentence-transformers/all-MiniLM-L6-v2`, identical `policy_key` filter, no `top_k=5` cap)
-3. `hindsight` (multi-query tag-filtered recall on isolated `retract-eval` bank)
-
-*(Evaluation table pending a completed 3x live run — blocked by Groq `openai/gpt-oss-120b` 100 RPD quota in the current window.)*
+Feature scope is frozen for this release. Further work should be limited to correctness/security fixes, reproducibility, evidence-backed documentation, and fixes for verified failures. Do not add new product capabilities or make unverified performance, deployment, demo-media, or third-party-tool claims.
 
 ## Limitations
-- `POST /api/cases/{id}/send` is a **simulated send** (records `status = "sent"` in SQLite, marks the promise `corrected`, and retains the correction in Hindsight without transmitting external email).
-- `VITE_APP_KEY` is embedded in the frontend bundle and acts as a demo gate, not production authentication.
-- `hindsight-client==1.3.2` `areflect` uses `include_facts=True` and reads `resp.based_on.memories`, resolving any missing `document_id` via `recall` (documented in [docs/DECISIONS.md](docs/DECISIONS.md)).
+
+- `POST /api/cases/{id}/send` is a **simulated send**. It records `status = "sent"` in SQLite, marks the promise `corrected`, and retains the correction in Hindsight; it does not transmit email.
+- `VITE_APP_KEY` is embedded in the frontend bundle and is a demo gate, not production authentication.
+- `hindsight-client==1.3.2` `areflect` uses `include_facts=True` and reads `resp.based_on.memories`, resolving a missing `document_id` via recall (see [docs/DECISIONS.md](docs/DECISIONS.md)).
+- [docs/BAND.md](docs/BAND.md) records verified Band AI usage and original team screenshots only; its evidence is still pending team input.

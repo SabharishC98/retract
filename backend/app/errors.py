@@ -1,6 +1,11 @@
+import logging
+
 from fastapi import HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+
+logger = logging.getLogger(__name__)
 
 
 class AppError(Exception):
@@ -66,7 +71,8 @@ async def validation_exception_handler(_: Request, exc: RequestValidationError) 
 
 
 async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled application exception", exc_info=exc)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"error": {"code": "INTERNAL_ERROR", "message": str(exc)}},
+        content={"error": {"code": "INTERNAL_ERROR", "message": "Internal error"}},
     )

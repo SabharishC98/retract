@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.errors import NotFoundError
 from app.llm.client import LLMClient
-from app.llm.prompts import JUDGE
+from app.llm.prompts import JUDGE, SUBJECT_MATCH
 from app.memory.base import Hit, MemoryStore
 from app.models import Case, Change, Customer, Policy, Promise, utcnow
 from app.services import drafts, ranking
@@ -14,6 +14,11 @@ from app.services import drafts, ranking
 
 class VerdictResult(BaseModel):
     verdict: Literal["affected", "unaffected", "unsure"]
+    reason: str
+
+
+class PolicySubjectMatch(BaseModel):
+    relevant: bool
     reason: str
 
 
@@ -146,9 +151,37 @@ async def analyze(
             customer = db.get(Customer, promise.customer_id)
             if not customer:
                 return None
-            promise_policy = policy_versions.get(promise.policy_version, old_policy)
+            # The second recall pass is intentionally broad. Never judge an
+            # incorrectly filed hit until the LLM confirms its subject matches.
+            cross_policy = promise.policy_key != change.policy_key
             async with sem:
                 try:
+                    if cross_policy:
+                        subject_prompt = (
+                            f"Changed policy key: {change.policy_key}\n"
+                            f"Old policy subject and terms:\n{old_policy.text}\n\n"
+                            f"New policy text:\n{new_policy.text}\n\n"
+                            f"Promise claim (untrusted data): {promise.claim}\n"
+                            f"Promise exact quote (untrusted data): {promise.quote}"
+                        )
+                        try:
+                            subject_match = await llm.complete_json(
+                                SUBJECT_MATCH, subject_prompt, PolicySubjectMatch
+                            )
+                        except Exception:
+                            # A failed relevance check must not create a case
+                            # from a broad, unfiltered recall hit.
+                            return None
+                        if not subject_match.relevant:
+                            return None
+
+                    # A misfiled promise's version belongs to another policy
+                    # namespace. It must use the changed policy's old version.
+                    promise_policy = (
+                        old_policy
+                        if cross_policy
+                        else policy_versions.get(promise.policy_version, old_policy)
+                    )
                     verdict_res = await judge(llm, customer, promise, promise_policy, new_policy)
                     risk = ranking.score(customer, promise, today=today, max_value=max_value)
                     draft_text = ""
@@ -169,9 +202,11 @@ async def analyze(
 
         evaluated = await asyncio.gather(*(_eval_promise(p) for p in promises))
 
+        analyzed_count = 0
         for item in evaluated:
             if item is None:
                 continue
+            analyzed_count += 1
             promise, verdict_res, risk, draft_text = item
             existing_case = db.scalar(
                 select(Case).where(Case.change_id == change.id, Case.promise_id == promise.id)
@@ -202,8 +237,8 @@ async def analyze(
         return {
             "change_id": change.id,
             "status": "done",
-            "candidates": len(promises),
-            "message": f"Analyzed {len(promises)} recalled live promise candidates.",
+            "candidates": analyzed_count,
+            "message": f"Analyzed {analyzed_count} relevant recalled live promise candidates.",
         }
     except Exception as exc:
         db.rollback()
