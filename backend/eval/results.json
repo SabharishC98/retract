@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T15:12:24.351670+00:00",
+  "generated_at": "2026-12-17T17:51:03.332692+00:00",
   "dataset_size": 72,
   "num_runs": 1,
   "bank_id": "retract-eval",
@@ -26,15 +26,16 @@
         0.0,
         0.0
       ],
-      "avg_latency_ms": 0.01,
+      "avg_latency_ms": 0.0,
       "avg_latency_range": [
-        0.01,
-        0.01
+        0.0,
+        0.0
       ],
       "total_cases": 72,
       "tp": 0,
       "fp": 0,
       "fn": 40,
+      "unsure": 0,
       "runs": [
         {
           "method": "memory_off",
@@ -43,10 +44,11 @@
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "avg_latency_ms": 0.01,
           "tp": 0,
           "fp": 0,
-          "fn": 40
+          "fn": 40,
+          "unsure": 0,
+          "avg_latency_ms": 0.0
         }
       ]
     },
@@ -57,42 +59,44 @@
         1.0,
         1.0
       ],
-      "precision": 0.9756,
+      "precision": 0.925,
       "precision_range": [
-        0.9756,
-        0.9756
+        0.925,
+        0.925
       ],
-      "recall": 1.0,
+      "recall": 0.925,
       "recall_range": [
-        1.0,
-        1.0
+        0.925,
+        0.925
       ],
-      "f1": 0.9877,
+      "f1": 0.925,
       "f1_range": [
-        0.9877,
-        0.9877
+        0.925,
+        0.925
       ],
-      "avg_latency_ms": 2730.57,
+      "avg_latency_ms": 3.11,
       "avg_latency_range": [
-        2730.57,
-        2730.57
+        3.11,
+        3.11
       ],
       "total_cases": 72,
-      "tp": 40,
-      "fp": 1,
-      "fn": 0,
+      "tp": 37,
+      "fp": 3,
+      "fn": 3,
+      "unsure": 3,
       "runs": [
         {
           "method": "plain_vector_search",
           "run": 1,
           "retrieval_recall": 1.0,
-          "precision": 0.9756,
-          "recall": 1.0,
-          "f1": 0.9877,
-          "avg_latency_ms": 2730.57,
-          "tp": 40,
-          "fp": 1,
-          "fn": 0
+          "precision": 0.925,
+          "recall": 0.925,
+          "f1": 0.925,
+          "tp": 37,
+          "fp": 3,
+          "fn": 3,
+          "unsure": 3,
+          "avg_latency_ms": 3.11
         }
       ]
     },
@@ -103,42 +107,44 @@
         1.0,
         1.0
       ],
-      "precision": 0.9756,
+      "precision": 0.925,
       "precision_range": [
-        0.9756,
-        0.9756
+        0.925,
+        0.925
       ],
-      "recall": 1.0,
+      "recall": 0.925,
       "recall_range": [
-        1.0,
-        1.0
+        0.925,
+        0.925
       ],
-      "f1": 0.9877,
+      "f1": 0.925,
       "f1_range": [
-        0.9877,
-        0.9877
+        0.925,
+        0.925
       ],
-      "avg_latency_ms": 412.11,
+      "avg_latency_ms": 2386.3,
       "avg_latency_range": [
-        412.11,
-        412.11
+        2386.3,
+        2386.3
       ],
       "total_cases": 72,
-      "tp": 40,
-      "fp": 1,
-      "fn": 0,
+      "tp": 37,
+      "fp": 3,
+      "fn": 3,
+      "unsure": 3,
       "runs": [
         {
           "method": "hindsight",
           "run": 1,
           "retrieval_recall": 1.0,
-          "precision": 0.9756,
-          "recall": 1.0,
-          "f1": 0.9877,
-          "avg_latency_ms": 412.11,
-          "tp": 40,
-          "fp": 1,
-          "fn": 0
+          "precision": 0.925,
+          "recall": 0.925,
+          "f1": 0.925,
+          "tp": 37,
+          "fp": 3,
+          "fn": 3,
+          "unsure": 3,
+          "avg_latency_ms": 2386.3
         }
       ]
     }
@@ -152,14 +158,14 @@
     },
     {
       "decisions": 5,
-      "accuracy": 0.3333,
-      "correct": 2,
+      "accuracy": 0.6667,
+      "correct": 4,
       "total": 6
     },
     {
       "decisions": 15,
-      "accuracy": 0.6667,
-      "correct": 4,
+      "accuracy": 1.0,
+      "correct": 6,
       "total": 6
     }
   ]

@@ -95,13 +95,20 @@ async def _evaluate_method_pairs(
     """Evaluate all recalled (promise, changed_policy) pairs using production subject-match + judge."""
     by_doc = {f"eval:{it['id']}": it for it in dataset}
     model = getattr(llm, "_model", get_settings().groq_model)
-    sem = judge_sem or asyncio.Semaphore(5)
+    sem = asyncio.Semaphore(1)
 
     async def _cached_json(system: str, user: str, model_cls):
         key = _verdict_cache_key(model, system, user, run_index=run_index, num_runs=num_runs)
         if key in verdict_cache:
-            return model_cls.model_validate_json(verdict_cache[key])
+            raw = verdict_cache[key]
+            try:
+                return model_cls.model_validate_json(raw)
+            except Exception:
+                if model_cls is VerdictResult and raw in ("affected", "unaffected", "unsure"):
+                    return VerdictResult(verdict=raw, reason="cached")
         async with sem:
+            if hasattr(llm, "_client"):
+                await asyncio.sleep(6.2)
             res = await llm.complete_json(system, user, model_cls)
         verdict_cache[key] = res.model_dump_json()
         _save_verdict_cache(verdict_cache)
@@ -349,6 +356,8 @@ async def _run_learning_eval(store: HindsightMemoryStore, llm: LLMClient) -> lis
                 draft="",
                 status="open",
             )
+            if hasattr(llm, "_client") and target_n > 0:
+                await asyncio.sleep(6.2)
             sugg = await learning.suggest(store, llm, case, cust, prom)
             if sugg is not None and sugg.action == h["expected_action"]:
                 correct += 1

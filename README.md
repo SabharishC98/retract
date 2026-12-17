@@ -97,20 +97,20 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/HINDSIGHT.md](docs/HIND
 python -m eval.run_eval --runs 1
 ```
 
-The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions on **6 held-out cases**. Results in the table below are from the **committed single live run (`--runs 1`, the highest observed)** against live Hindsight (`retract-eval` bank) and Groq (`openai/gpt-oss-120b`), limited to 1 run due to Groq's 100 RPD quota. Note: all dataset cases are **synthetic**, and `run_eval.py` was subsequently aligned with production `impact.py` (cross-policy `SUBJECT_MATCH`, separate `unsure` reporting, independent per-case learning cache invalidation) pending a fresh live run after quota reset.
+The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions on **6 held-out cases**. Results in the table below are from the **committed single live run (`--runs 1`)** against live Hindsight (`retract-eval` bank) and Groq (`openai/gpt-oss-120b`), limited to 1 run due to Groq's 100 RPD quota. Note: all dataset cases are **synthetic**, and `unsure` verdicts are reported separately rather than counted as `affected`.
 
-Retrieval varied between runs. Observed retrieval recall: Hindsight 87.5–100%, plain vector search 90–100%. In two back-to-back retrieval checks, vector search scored 100% and Hindsight 95%. We do not claim Hindsight retrieves better on this synthetic dataset. The cause of the variation is not fully established. The learning test has only 6 held-out cases.
+Retrieval varied between runs. Observed retrieval recall across runs: Hindsight 87.5–100%, plain vector search 90–100%. In two earlier back-to-back retrieval checks, vector search scored 100% and Hindsight 95%. We do not claim Hindsight retrieves better on this synthetic dataset. The cause of the variation is not fully established. The learning test has only 6 held-out cases.
 
-| Method | Retrieval recall | Precision | End-to-end recall | F1 | TP / FP / FN |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Memory off | 0.0% | 0.0% | 0.0% | 0.0% | 0 / 0 / 40 |
-| Plain vector search | 100.0% | 97.6% | 100.0% | 98.8% | 40 / 1 / 0 |
-| Hindsight | 100.0% | 97.6% | 100.0% | 98.8% | 40 / 1 / 0 |
+| Method | Retrieval recall | Precision | End-to-end recall | F1 | TP / FP / FN | Unsure |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| Memory off | 0.0% | 0.0% | 0.0% | 0.0% | 0 / 0 / 40 | 0 |
+| Plain vector search | 100.0% | 92.5% | 92.5% | 92.5% | 37 / 3 / 3 | 3 |
+| Hindsight | 100.0% | 92.5% | 92.5% | 92.5% | 37 / 3 / 3 | 3 |
 
 **Learning curve** (suggestion accuracy via live Hindsight `reflect` on **6 held-out cases**):
 - `0` retained decisions: **0.0%** (`0/6`)
-- `5` retained decisions: **33.3%** (`2/6`)
-- `15` retained decisions: **66.7%** (`4/6`)
+- `5` retained decisions: **66.7%** (`4/6`)
+- `15` retained decisions: **100.0%** (`6/6`)
 
 ## Architecture
 
