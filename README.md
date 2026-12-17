@@ -60,7 +60,9 @@ Only recalled document IDs are hydrated from SQLite, and only live promises are 
 python -m eval.run_eval --runs 1
 ```
 
-The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions on **6 held-out cases**. Results below are from a **single live run (`--runs 1`)** against live Hindsight (`retract-eval` bank) and Groq (`openai/gpt-oss-120b`), limited to 1 run due to Groq's 100 RPD quota. On this run, **Hindsight and plain vector search tied** on retrieval recall, precision, end-to-end recall, and F1:
+The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions on **6 held-out cases**. Results in the table below are from the **committed single live run (`--runs 1`, the highest observed)** against live Hindsight (`retract-eval` bank) and Groq (`openai/gpt-oss-120b`), limited to 1 run due to Groq's 100 RPD quota.
+
+Retrieval varied between runs. Observed retrieval recall: Hindsight 87.5–100%, plain vector search 90–100%. In two back-to-back retrieval checks, vector search scored 100% and Hindsight 95%. We do not claim Hindsight retrieves better on this synthetic dataset. The cause of the variation is not fully established. The learning test has only 6 held-out cases.
 
 | Method | Retrieval recall | Precision | End-to-end recall | F1 | TP / FP / FN |
 | --- | ---: | ---: | ---: | ---: | --- |
