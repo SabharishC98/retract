@@ -60,15 +60,15 @@ Only recalled document IDs are hydrated from SQLite, and only live promises are 
 python -m eval.run_eval --runs 1
 ```
 
-The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions. Results below are from a **single live run (`--runs 1`)** against live Hindsight (`retract-eval` bank) and Groq (`openai/gpt-oss-120b`), limited to 1 run due to Groq's 100 RPD quota:
+The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions on **6 held-out cases**. Results below are from a **single live run (`--runs 1`)** against live Hindsight (`retract-eval` bank) and Groq (`openai/gpt-oss-120b`), limited to 1 run due to Groq's 100 RPD quota. On this run, **Hindsight and plain vector search tied** on retrieval recall, precision, end-to-end recall, and F1:
 
-| Method | Retrieval recall | Precision | End-to-end recall | F1 | Avg Latency | TP / FP / FN |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Memory off | 0.0% | 0.0% | 0.0% | 0.0% | 0.01 ms | 0 / 0 / 40 |
-| Plain vector search | 100.0% | 97.6% | 100.0% | 98.8% | 2730.57 ms | 40 / 1 / 0 |
-| Hindsight | 100.0% | 97.6% | 100.0% | 98.8% | 412.11 ms | 40 / 1 / 0 |
+| Method | Retrieval recall | Precision | End-to-end recall | F1 | TP / FP / FN |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Memory off | 0.0% | 0.0% | 0.0% | 0.0% | 0 / 0 / 40 |
+| Plain vector search | 100.0% | 97.6% | 100.0% | 98.8% | 40 / 1 / 0 |
+| Hindsight | 100.0% | 97.6% | 100.0% | 98.8% | 40 / 1 / 0 |
 
-**Learning curve** (suggestion accuracy via live Hindsight `reflect` on 6 held-out human decisions):
+**Learning curve** (suggestion accuracy via live Hindsight `reflect` on **6 held-out cases**):
 - `0` retained decisions: **0.0%** (`0/6`)
 - `5` retained decisions: **33.3%** (`2/6`)
 - `15` retained decisions: **66.7%** (`4/6`)

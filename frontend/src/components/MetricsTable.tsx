@@ -22,7 +22,6 @@ export function MetricsTable({ methods }: MetricsTableProps) {
             <th className="px-4 py-3">Precision</th>
             <th className="px-4 py-3">E2E Recall</th>
             <th className="px-4 py-3">F1 (Mean & Range)</th>
-            <th className="px-4 py-3">Avg Latency</th>
             <th className="px-4 py-3">TP / FP / FN</th>
           </tr>
         </thead>
@@ -36,7 +35,6 @@ export function MetricsTable({ methods }: MetricsTableProps) {
               <td className="px-4 py-3 text-slate-700">{fmtPct(m.precision, m.precision_range)}</td>
               <td className="px-4 py-3 text-slate-700">{fmtPct(m.recall, m.recall_range)}</td>
               <td className="px-4 py-3 font-semibold text-navy">{fmtPct(m.f1, m.f1_range)}</td>
-              <td className="px-4 py-3 text-slate-700">{m.avg_latency_ms.toFixed(1)} ms</td>
               <td className="px-4 py-3 text-xs text-slate-500">
                 {m.tp} / {m.fp} / {m.fn}
               </td>
