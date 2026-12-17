@@ -1,5 +1,5 @@
 from collections.abc import Generator
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from app.config import get_settings
 
@@ -27,7 +27,21 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expi
 
 def init_db(target_engine=None) -> None:
     from app import models  # noqa: F401
-    Base.metadata.create_all(bind=target_engine or engine)
+    eng = target_engine or engine
+    Base.metadata.create_all(bind=eng)
+    if eng.dialect.name == "sqlite":
+        insp = inspect(eng)
+        migrations = [
+            ("messages", "capture_pending", "BOOLEAN NOT NULL DEFAULT 0"),
+            ("promises", "status", "VARCHAR(20) NOT NULL DEFAULT 'live'"),
+            ("promises", "superseded_by", "INTEGER REFERENCES promises(id)"),
+        ]
+        with eng.begin() as conn:
+            for table, col, col_def in migrations:
+                if insp.has_table(table):
+                    existing = {c["name"] for c in insp.get_columns(table)}
+                    if col not in existing:
+                        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}"))
 
 
 def get_db() -> Generator[Session, None, None]:
