@@ -1,0 +1,103 @@
+from datetime import datetime
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from app.errors import ConflictError, NotFoundError
+from app.memory.base import MemoryStore
+from app.models import Change, Policy
+
+
+async def create_policy(
+    db: Session,
+    memory: MemoryStore,
+    key: str,
+    text: str,
+    effective_at: datetime,
+) -> Policy:
+    """Create policy version 1 and retain it in Hindsight."""
+    existing = db.scalar(select(Policy).where(Policy.key == key).limit(1))
+    if existing:
+        raise ConflictError(f"Policy '{key}' already exists; publish a change instead")
+
+    policy = Policy(
+        key=key,
+        version=1,
+        text=text,
+        effective_at=effective_at,
+        active=True,
+    )
+    db.add(policy)
+    db.flush()
+
+    doc_id = f"policy:{key}:v1"
+    try:
+        await memory.retain(
+            content=f"Policy {key} v1 (effective {effective_at.date().isoformat()}): {text}",
+            document_id=doc_id,
+            tags=["kind:policy", f"policy:{key}"],
+            context=f"Policy {key} version 1",
+            timestamp=effective_at,
+        )
+    except Exception:
+        db.rollback()
+        raise
+
+    db.commit()
+    db.refresh(policy)
+    return policy
+
+
+async def publish_change(
+    db: Session,
+    memory: MemoryStore,
+    key: str,
+    new_text: str,
+    effective_at: datetime,
+) -> Change:
+    """Create a new policy version, deactivate old, retain new version, and create Change(status='pending')."""
+    current = db.scalar(
+        select(Policy)
+        .where(Policy.key == key, Policy.active.is_(True))
+        .order_by(Policy.version.desc())
+        .limit(1)
+    )
+    if not current:
+        raise NotFoundError(f"Active policy '{key}' not found")
+
+    old_version = current.version
+    new_version = old_version + 1
+    current.active = False
+
+    new_policy = Policy(
+        key=key,
+        version=new_version,
+        text=new_text,
+        effective_at=effective_at,
+        active=True,
+    )
+    db.add(new_policy)
+
+    change = Change(
+        policy_key=key,
+        old_version=old_version,
+        new_version=new_version,
+        status="pending",
+    )
+    db.add(change)
+    db.flush()
+
+    doc_id = f"policy:{key}:v{new_version}"
+    try:
+        await memory.retain(
+            content=f"Policy {key} v{new_version} (effective {effective_at.date().isoformat()}): {new_text}",
+            document_id=doc_id,
+            tags=["kind:policy", f"policy:{key}"],
+            context=f"Policy {key} version {new_version}",
+            timestamp=effective_at,
+        )
+    except Exception:
+        db.rollback()
+        raise
+
+    db.commit()
+    db.refresh(change)
+    return change

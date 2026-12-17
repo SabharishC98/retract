@@ -1,0 +1,89 @@
+from datetime import datetime, timezone
+import pytest
+from app.errors import ConflictError
+from app.models import Case, Change, Customer, Policy, Promise
+from app.services import drafts
+
+
+def _make_case(db_session, status: str = "open") -> Case:
+    cust = Customer(name="DraftCust", plan="Pro", deal_value=40000.0)
+    db_session.add(cust)
+    db_session.flush()
+    p = Promise(
+        customer_id=cust.id,
+        conversation_id="c-draft",
+        policy_key="sso-policy",
+        policy_version=1,
+        claim="SSO included",
+        quote="SSO included",
+        conditional=False,
+        document_id=f"promise:c-draft:{cust.id}:1",
+    )
+    ch = Change(policy_key="sso-policy", old_version=1, new_version=2, status="done")
+    db_session.add_all([p, ch])
+    db_session.flush()
+    c = Case(
+        change_id=ch.id,
+        promise_id=p.id,
+        verdict="affected",
+        reason="Conflicts",
+        risk_score=70.0,
+        draft="Initial draft",
+        status=status,
+    )
+    db_session.add(c)
+    db_session.commit()
+    return c
+
+
+def test_send_requires_approved_status(db_session):
+    c = _make_case(db_session, status="open")
+    with pytest.raises(ConflictError):
+        drafts.send(db_session, c.id)
+
+    c.status = "approved"
+    db_session.commit()
+    sent = drafts.send(db_session, c.id)
+    assert sent.status == "sent"
+
+
+def test_update_draft_blocked_when_sent_or_rejected(db_session):
+    c = _make_case(db_session, status="sent")
+    with pytest.raises(ConflictError):
+        drafts.update_draft(db_session, c.id, "New text")
+
+    c.status = "rejected"
+    db_session.commit()
+    with pytest.raises(ConflictError):
+        drafts.update_draft(db_session, c.id, "New text")
+
+
+@pytest.mark.asyncio
+async def test_draft_generation(db_session, fake_llm):
+    cust = Customer(name="Cedar", plan="Pro", deal_value=50000.0)
+    p = Promise(
+        customer_id=1,
+        conversation_id="c1",
+        policy_key="sso-policy",
+        policy_version=1,
+        claim="SSO included on Pro",
+        quote="SSO included on Pro",
+        conditional=False,
+        document_id="promise:c1:1:1",
+    )
+    old_p = Policy(
+        key="sso-policy",
+        version=1,
+        text="SSO on Pro",
+        effective_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        active=False,
+    )
+    new_p = Policy(
+        key="sso-policy",
+        version=2,
+        text="SSO on Enterprise only",
+        effective_at=datetime(2026, 12, 31, tzinfo=timezone.utc),
+        active=True,
+    )
+    text = await drafts.draft(fake_llm, cust, p, old_p, new_p)
+    assert "SSO" in text

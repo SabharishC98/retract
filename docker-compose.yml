@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/retract.db}
+    volumes:
+      - retract_data:/app/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000/api}
+        VITE_APP_KEY: ${VITE_APP_KEY:-change-me-app}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  retract_data:

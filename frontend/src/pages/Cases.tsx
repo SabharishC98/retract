@@ -1,0 +1,259 @@
+import { useEffect, useState } from "react";
+import { Loader2, Sparkles } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { api } from "../api";
+import { CaseCard } from "../components/CaseCard";
+import { DraftEditor } from "../components/DraftEditor";
+import { SourceTrace } from "../components/SourceTrace";
+import type { CaseDetail, CaseListItem, ChangeRecord } from "../types";
+
+export function Cases() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [changes, setChanges] = useState<ChangeRecord[]>([]);
+  const [changeId, setChangeId] = useState<number | null>(() => {
+    const q = searchParams.get("change");
+    return q ? Number(q) : null;
+  });
+  const [verdictFilter, setVerdictFilter] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [cases, setCases] = useState<CaseListItem[]>([]);
+  const [selectedCaseId, setSelectedCaseId] = useState<number | null>(null);
+  const [detail, setDetail] = useState<CaseDetail | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .listChanges()
+      .then((list) => {
+        setChanges(list);
+        if (!changeId && list.length > 0) {
+          setChangeId(list[0].id);
+        }
+      })
+      .catch((err) => setError(err.message || "Failed to load changes"))
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function refreshCases(cid: number) {
+    const list = await api.listChangeCases(cid, {
+      verdict: verdictFilter || undefined,
+      status: statusFilter || undefined,
+    });
+    setCases(list);
+    if (list.length > 0) {
+      const targetId =
+        selectedCaseId && list.some((c) => c.id === selectedCaseId) ? selectedCaseId : list[0].id;
+      setSelectedCaseId(targetId);
+      const d = await api.getCase(targetId);
+      setDetail(d);
+    } else {
+      setSelectedCaseId(null);
+      setDetail(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!changeId) return;
+    setLoading(true);
+    refreshCases(changeId)
+      .catch((err) => setError(err.message || "Failed to load cases"))
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changeId, verdictFilter, statusFilter]);
+
+  async function handleSelectCase(id: number) {
+    setSelectedCaseId(id);
+    setError(null);
+    try {
+      const d = await api.getCase(id);
+      setDetail(d);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load case detail");
+    }
+  }
+
+  async function handleSaveDraft(text: string) {
+    if (!selectedCaseId || !changeId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await api.updateDraft(selectedCaseId, text);
+      await refreshCases(changeId);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save draft");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDecide(action: "approve" | "reject", reason: string, actor: string) {
+    if (!selectedCaseId || !changeId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await api.decideCase(selectedCaseId, { action, reason, actor });
+      await refreshCases(changeId);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to submit decision");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSend() {
+    if (!selectedCaseId || !changeId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await api.sendCase(selectedCaseId);
+      await refreshCases(changeId);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to send");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="text-xs font-medium text-slate-400">
+            Change
+            <select
+              value={changeId ?? ""}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setChangeId(v);
+                setSearchParams({ change: String(v) });
+              }}
+              className="ml-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100"
+            >
+              {changes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  #{c.id} {c.policy_key} (v{c.old_version} → v{c.new_version})
+                </option>
+              ))}
+            </select>
+          </label>
+          <select
+            value={verdictFilter}
+            onChange={(e) => setVerdictFilter(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200"
+          >
+            <option value="">All verdicts</option>
+            <option value="affected">affected</option>
+            <option value="unsure">unsure</option>
+            <option value="unaffected">unaffected</option>
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200"
+          >
+            <option value="">All statuses</option>
+            <option value="open">open</option>
+            <option value="approved">approved</option>
+            <option value="rejected">rejected</option>
+            <option value="sent">sent</option>
+          </select>
+        </div>
+        <span className="text-xs text-slate-400">{cases.length} cases (ranked by risk)</span>
+      </div>
+
+      {error && (
+        <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-300">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex items-center gap-2 py-12 text-sm text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading cases...
+        </div>
+      ) : cases.length === 0 ? (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
+          No cases found for this change. Publish and analyze a policy change first.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="space-y-2.5">
+            {cases.map((item) => (
+              <CaseCard
+                key={item.id}
+                item={item}
+                selected={item.id === selectedCaseId}
+                onSelect={() => handleSelectCase(item.id)}
+              />
+            ))}
+          </div>
+
+          <div className="space-y-4 lg:col-span-2">
+            {detail && (
+              <>
+                <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-semibold text-slate-100">
+                        {detail.case.customer_name}
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        {detail.case.customer_plan} · ${detail.case.deal_value.toLocaleString()}
+                        {detail.case.renewal_date ? ` · Renews ${detail.case.renewal_date}` : ""}
+                      </p>
+                    </div>
+                    <span className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300">
+                      Risk Score: {detail.case.risk_score.toFixed(1)} / 100
+                    </span>
+                  </div>
+
+                  <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs">
+                    <div className="mb-1 flex items-center justify-between text-slate-400">
+                      <span>Source Promise ({detail.case.document_id})</span>
+                      <span>{detail.case.conditional ? "Conditional" : "Unconditional"}</span>
+                    </div>
+                    <p className="font-medium text-slate-200">{detail.case.claim}</p>
+                    <blockquote className="mt-1.5 border-l-2 border-indigo-500 pl-2.5 italic text-slate-300">
+                      "{detail.case.quote}"
+                    </blockquote>
+                    <p className="mt-2 text-slate-400">
+                      <span className="font-semibold text-slate-300">Judge reason:</span>{" "}
+                      {detail.case.reason}
+                    </p>
+                  </div>
+                </div>
+
+                {detail.suggestion && (
+                  <div className="space-y-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-indigo-200">
+                      <Sparkles className="h-4 w-4" />
+                      <span>
+                        Learned Suggestion: {detail.suggestion.action.toUpperCase()} (human decides)
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-200">{detail.suggestion.rationale}</p>
+                    <SourceTrace
+                      hits={detail.suggestion.sources}
+                      title="Precedent Decisions (Hindsight Reflect)"
+                    />
+                  </div>
+                )}
+
+                <DraftEditor
+                  item={detail.case}
+                  saving={saving}
+                  onSaveDraft={handleSaveDraft}
+                  onDecide={handleDecide}
+                  onSend={handleSend}
+                />
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
