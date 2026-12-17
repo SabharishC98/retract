@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -20,8 +20,10 @@ export function Cases() {
   const [selectedCaseId, setSelectedCaseId] = useState<number | null>(null);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const detailRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     api
@@ -66,12 +68,18 @@ export function Cases() {
 
   async function handleSelectCase(id: number) {
     setSelectedCaseId(id);
+    setLoadingDetail(true);
     setError(null);
+    if (window.innerWidth < 768) {
+      detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     try {
       const d = await api.getCase(id);
       setDetail(d);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load case detail");
+    } finally {
+      setLoadingDetail(false);
     }
   }
 
@@ -179,8 +187,8 @@ export function Cases() {
           No cases found for this change. Publish and analyze a policy change first.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="space-y-2.5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="max-h-[72vh] space-y-2.5 overflow-y-auto pr-1">
             {cases.map((item) => (
               <CaseCard
                 key={item.id}
@@ -191,8 +199,12 @@ export function Cases() {
             ))}
           </div>
 
-          <div className="space-y-4 lg:col-span-2">
-            {detail && (
+          <div ref={detailRef} className="space-y-4 md:col-span-2">
+            {loadingDetail ? (
+              <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-sm text-slate-400">
+                <Loader2 className="h-4 w-4 animate-spin" /> Loading case details & precedent reflection...
+              </div>
+            ) : detail && (
               <>
                 <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
