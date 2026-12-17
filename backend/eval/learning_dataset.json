@@ -1,0 +1,174 @@
+{
+  "train": [
+    {
+      "id": "train-01",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 80000,
+      "action": "grandfather",
+      "reason": "High-value Pro account (>=$50k) \u2014 grandfather SAML SSO through next renewal."
+    },
+    {
+      "id": "train-02",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 80000,
+      "action": "grandfather",
+      "reason": "High-value Pro account (>=$50k) \u2014 grandfather SAML SSO through next renewal."
+    },
+    {
+      "id": "train-03",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 80000,
+      "action": "grandfather",
+      "reason": "High-value Pro account (>=$50k) \u2014 grandfather SAML SSO through next renewal."
+    },
+    {
+      "id": "train-04",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 80000,
+      "action": "grandfather",
+      "reason": "High-value Pro account (>=$50k) \u2014 grandfather SAML SSO through next renewal."
+    },
+    {
+      "id": "train-05",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 80000,
+      "action": "grandfather",
+      "reason": "High-value Pro account (>=$50k) \u2014 grandfather SAML SSO through next renewal."
+    },
+    {
+      "id": "train-06",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 15000,
+      "action": "notify",
+      "reason": "Standard Pro account (<$25k) \u2014 notify of Enterprise upgrade path."
+    },
+    {
+      "id": "train-07",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 15000,
+      "action": "notify",
+      "reason": "Standard Pro account (<$25k) \u2014 notify of Enterprise upgrade path."
+    },
+    {
+      "id": "train-08",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 15000,
+      "action": "notify",
+      "reason": "Standard Pro account (<$25k) \u2014 notify of Enterprise upgrade path."
+    },
+    {
+      "id": "train-09",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 15000,
+      "action": "notify",
+      "reason": "Standard Pro account (<$25k) \u2014 notify of Enterprise upgrade path."
+    },
+    {
+      "id": "train-10",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 15000,
+      "action": "notify",
+      "reason": "Standard Pro account (<$25k) \u2014 notify of Enterprise upgrade path."
+    },
+    {
+      "id": "train-11",
+      "policy_key": "data-retention",
+      "plan": "Pro",
+      "deal_value": 60000,
+      "action": "offer",
+      "reason": "Mid-to-high Pro account on retention change \u2014 offer 60-day S3 export migration window."
+    },
+    {
+      "id": "train-12",
+      "policy_key": "data-retention",
+      "plan": "Pro",
+      "deal_value": 60000,
+      "action": "offer",
+      "reason": "Mid-to-high Pro account on retention change \u2014 offer 60-day S3 export migration window."
+    },
+    {
+      "id": "train-13",
+      "policy_key": "data-retention",
+      "plan": "Pro",
+      "deal_value": 60000,
+      "action": "offer",
+      "reason": "Mid-to-high Pro account on retention change \u2014 offer 60-day S3 export migration window."
+    },
+    {
+      "id": "train-14",
+      "policy_key": "data-retention",
+      "plan": "Pro",
+      "deal_value": 60000,
+      "action": "offer",
+      "reason": "Mid-to-high Pro account on retention change \u2014 offer 60-day S3 export migration window."
+    },
+    {
+      "id": "train-15",
+      "policy_key": "data-retention",
+      "plan": "Pro",
+      "deal_value": 60000,
+      "action": "offer",
+      "reason": "Mid-to-high Pro account on retention change \u2014 offer 60-day S3 export migration window."
+    }
+  ],
+  "held_out": [
+    {
+      "id": "hold-01",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 85000,
+      "claim": "SAML SSO included on Pro",
+      "expected_action": "grandfather"
+    },
+    {
+      "id": "hold-02",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 72000,
+      "claim": "Okta SSO bundled on Pro",
+      "expected_action": "grandfather"
+    },
+    {
+      "id": "hold-03",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 12000,
+      "claim": "SAML SSO included on Pro",
+      "expected_action": "notify"
+    },
+    {
+      "id": "hold-04",
+      "policy_key": "sso-policy",
+      "plan": "Pro",
+      "deal_value": 18000,
+      "claim": "Azure AD SSO on Pro",
+      "expected_action": "notify"
+    },
+    {
+      "id": "hold-05",
+      "policy_key": "data-retention",
+      "plan": "Pro",
+      "deal_value": 65000,
+      "claim": "180 days audit log retention on Pro",
+      "expected_action": "offer"
+    },
+    {
+      "id": "hold-06",
+      "policy_key": "data-retention",
+      "plan": "Pro",
+      "deal_value": 55000,
+      "claim": "Half-year security event history on Pro",
+      "expected_action": "offer"
+    }
+  ]
+}

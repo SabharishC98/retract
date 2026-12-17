@@ -1,3 +1,4 @@
+import argparse
 import asyncio
 from datetime import datetime, timezone
 import json
@@ -5,14 +6,30 @@ from pathlib import Path
 import sys
 import time
 from app.config import get_settings
+from app.errors import LLMError
 from app.llm.client import GroqLLMClient, LLMClient
 from app.llm.prompts import JUDGE
 from app.memory.hindsight import HindsightMemoryStore
+from app.models import Case, Customer, Promise
+from app.services import learning
 from app.services.impact import VerdictResult
 from eval.baselines import EvalDoc, PlainVectorRetriever, retrieve_hindsight, retrieve_memory_off
 
 EVAL_BANK_ID = "retract-eval"
-NUM_RUNS = 3
+VERDICT_CACHE_PATH = Path(__file__).resolve().parent / "verdict_cache.json"
+
+
+def _load_verdict_cache() -> dict[str, str]:
+    if VERDICT_CACHE_PATH.exists():
+        try:
+            return json.loads(VERDICT_CACHE_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+
+def _save_verdict_cache(cache: dict[str, str]) -> None:
+    VERDICT_CACHE_PATH.write_text(json.dumps(cache, indent=2), encoding="utf-8")
 
 
 def _compute_metrics(tp: int, fp: int, fn: int) -> tuple[float, float, float]:
@@ -46,40 +63,52 @@ async def _recreate_eval_bank(store: HindsightMemoryStore) -> None:
     await store._client.acreate_bank(bank_id=EVAL_BANK_ID, name="Retract Eval Bank")
 
 
+async def _wait_until_indexed(store: HindsightMemoryStore, expected_docs: int, timeout_s: float = 60.0) -> None:
+    """Poll Hindsight documents API until every eval document is indexed."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            resp = await store._client.alist_documents(bank_id=EVAL_BANK_ID, limit=250)
+            items = getattr(resp, "items", None) or []
+            if len(items) >= expected_docs:
+                return
+        except Exception:
+            pass
+        await asyncio.sleep(0.5)
+    raise TimeoutError(f"Timed out waiting for {expected_docs} documents to be indexed in {EVAL_BANK_ID}")
+
+
 async def _run_single_pass(
     dataset: list[dict],
     store: HindsightMemoryStore,
     llm: LLMClient,
     vector_retriever: PlainVectorRetriever,
     run_index: int,
-    judge_cache: dict[str, str],
+    verdict_cache: dict[str, str],
 ) -> dict:
-    # Recreate retract-eval bank each run and retain all promises (waiting for completion)
     await _recreate_eval_bank(store)
     sem = asyncio.Semaphore(6)
 
     async def _retain_one(item: dict) -> None:
         doc_id = f"eval:{item['id']}"
+        filed_pk = item.get("filed_policy_key", item["policy_key"])
         content = (
             f"Customer ({item['customer_plan']}) on {item['promise_date']} was promised "
-            f"(policy {item['policy_key']}): {item['promise_text']} "
+            f"(policy {filed_pk}): {item['promise_text']} "
             f"Exact quote: \"{item['quote']}\". Conditional: {item['conditional']}."
         )
         async with sem:
             await store.retain(
                 content=content,
                 document_id=doc_id,
-                tags=["kind:promise", f"policy:{item['policy_key']}"],
+                tags=["kind:promise", f"policy:{filed_pk}"],
                 context=f"Eval {item['conversation_id']}",
                 timestamp=datetime(2026, 6, 15, tzinfo=timezone.utc),
             )
 
     await asyncio.gather(*(_retain_one(it) for it in dataset))
+    await _wait_until_indexed(store, len(dataset))
 
-    # Wait briefly / verify documents are indexed in retract-eval before recall
-    await asyncio.sleep(2.0)
-
-    # Pre-fetch retrieval per (method, policy_key) so we measure realistic policy-change retrieval
     policies_seen: dict[str, tuple[str, str]] = {}
     for item in dataset:
         if item["policy_key"] not in policies_seen:
@@ -91,30 +120,28 @@ async def _run_single_pass(
     for method_name in ("memory_off", "plain_vector_search", "hindsight"):
         t_start = time.perf_counter()
         recalled_by_policy: dict[str, set[str]] = {}
-        per_policy_latencies: list[float] = []
 
         for pk, (old_p, new_p) in policies_seen.items():
-            t0 = time.perf_counter()
             if method_name == "memory_off":
                 hits = await retrieve_memory_off()
             elif method_name == "plain_vector_search":
                 hits = vector_retriever.search(old_p, policy_key=pk, threshold=0.25)
             else:
                 hits = await retrieve_hindsight(store, pk, old_p, new_p)
-            per_policy_latencies.append((time.perf_counter() - t0) * 1000.0)
             recalled_by_policy[pk] = {h.document_id for h in hits}
 
-        # Judge recalled items concurrently with shared LLM judge (cached per item across methods/runs)
         async def _eval_item(item: dict) -> tuple[bool, bool, bool]:
             doc_id = f"eval:{item['id']}"
             was_recalled = doc_id in recalled_by_policy[item["policy_key"]]
             predicted_affected = False
             if was_recalled:
-                verdict = judge_cache.get(item["id"])
+                cache_key = f"r{run_index}:{method_name}:{item['id']}"
+                verdict = verdict_cache.get(cache_key)
                 if verdict is None:
                     async with judge_sem:
                         verdict = await _judge_item(llm, item)
-                    judge_cache[item["id"]] = verdict
+                    verdict_cache[cache_key] = verdict
+                    _save_verdict_cache(verdict_cache)
                 predicted_affected = verdict in ("affected", "unsure")
             return was_recalled, predicted_affected, bool(item["expected_affected"])
 
@@ -155,7 +182,72 @@ async def _run_single_pass(
     return methods_summary
 
 
-async def run_evaluation() -> dict:
+async def _run_learning_eval(store: HindsightMemoryStore, llm: LLMClient) -> list[dict]:
+    """Measure suggestion accuracy on held-out cases after 0, 5, and 15 retained decisions."""
+    learn_path = Path(__file__).resolve().parent / "learning_dataset.json"
+    if not learn_path.exists():
+        return []
+    learn_data = json.loads(learn_path.read_text(encoding="utf-8"))
+    train = learn_data["train"]
+    held_out = learn_data["held_out"]
+
+    curve: list[dict] = []
+    await _recreate_eval_bank(store)
+
+    retained_count = 0
+    for target_n in (0, 5, 15):
+        if target_n > retained_count:
+            batch = train[retained_count:target_n]
+            for d in batch:
+                await store.retain(
+                    content=(
+                        f"Decision for {d['id']} on {d['policy_key']} for {d['plan']} "
+                        f"(${d['deal_value']:,}): action={d['action']}. Reason: {d['reason']}"
+                    ),
+                    document_id=f"eval-decision:{d['id']}",
+                    tags=["kind:decision", f"policy:{d['policy_key']}"],
+                    context="Learning eval precedent",
+                    timestamp=datetime(2026, 6, 15, tzinfo=timezone.utc),
+                )
+            retained_count = target_n
+            await _wait_until_indexed(store, retained_count)
+
+        # Reset learning cache for clean measurement at this decision count
+        learning._suggestion_cache.clear()
+        correct = 0
+        for idx, h in enumerate(held_out, start=1):
+            cust = Customer(id=idx, name=f"Hold-{idx}", plan=h["plan"], deal_value=float(h["deal_value"]))
+            prom = Promise(
+                id=idx,
+                customer_id=idx,
+                conversation_id=f"hold-{idx}",
+                policy_key=h["policy_key"],
+                policy_version=1,
+                claim=h["claim"],
+                quote=h["claim"],
+                conditional=False,
+                document_id=f"promise:hold-{idx}:1:1",
+            )
+            case = Case(
+                id=idx,
+                change_id=1,
+                promise_id=idx,
+                verdict="affected",
+                reason="Conflicts",
+                risk_score=70.0,
+                draft="",
+                status="open",
+            )
+            sugg = await learning.suggest(store, llm, case, cust, prom)
+            if sugg is not None and sugg.action == h["expected_action"]:
+                correct += 1
+
+        acc = round(correct / len(held_out), 4) if held_out else 0.0
+        curve.append({"decisions": target_n, "accuracy": acc, "correct": correct, "total": len(held_out)})
+    return curve
+
+
+async def run_evaluation(num_runs: int = 3) -> dict:
     settings = get_settings()
     if not settings.groq_api_key:
         print("ERROR: GROQ_API_KEY is required for live evaluation.", file=sys.stderr)
@@ -171,17 +263,26 @@ async def run_evaluation() -> dict:
     dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
 
     docs = [
-        EvalDoc(document_id=f"eval:{it['id']}", policy_key=it["policy_key"], text=it["promise_text"])
+        EvalDoc(
+            document_id=f"eval:{it['id']}",
+            policy_key=it.get("filed_policy_key", it["policy_key"]),
+            text=it["promise_text"],
+        )
         for it in dataset
     ]
     vector_retriever = PlainVectorRetriever()
     vector_retriever.index(docs)
 
+    verdict_cache = _load_verdict_cache()
     runs: list[dict[str, dict]] = []
-    judge_cache: dict[str, str] = {}
-    for r in range(1, NUM_RUNS + 1):
-        print(f"Running evaluation pass {r}/{NUM_RUNS} against live Hindsight ({EVAL_BANK_ID}) + Groq...")
-        runs.append(await _run_single_pass(dataset, store, llm, vector_retriever, r, judge_cache))
+    try:
+        for r in range(1, num_runs + 1):
+            print(f"Running evaluation pass {r}/{num_runs} against live Hindsight ({EVAL_BANK_ID}) + Groq...")
+            runs.append(await _run_single_pass(dataset, store, llm, vector_retriever, r, verdict_cache))
+        learning_curve = await _run_learning_eval(store, llm)
+    except LLMError as exc:
+        print(f"ERROR: Groq LLM failed (partial verdicts saved to {VERDICT_CACHE_PATH} for resume): {exc}", file=sys.stderr)
+        sys.exit(1)
 
     methods_out = []
     for method_name in ("memory_off", "plain_vector_search", "hindsight"):
@@ -225,9 +326,10 @@ async def run_evaluation() -> dict:
     results = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "dataset_size": len(dataset),
-        "num_runs": NUM_RUNS,
+        "num_runs": num_runs,
         "bank_id": EVAL_BANK_ID,
         "methods": methods_out,
+        "learning_curve": learning_curve,
     }
     out_path = Path(__file__).resolve().parent / "results.json"
     out_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
@@ -235,5 +337,8 @@ async def run_evaluation() -> dict:
 
 
 if __name__ == "__main__":
-    res = asyncio.run(run_evaluation())
+    parser = argparse.ArgumentParser(description="Run Retract live evaluation against Hindsight + Groq.")
+    parser.add_argument("--runs", type=int, default=3, help="Number of evaluation runs (default: 3)")
+    args = parser.parse_args()
+    res = asyncio.run(run_evaluation(num_runs=args.runs))
     print(json.dumps(res, indent=2))

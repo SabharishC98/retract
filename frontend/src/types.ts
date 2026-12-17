@@ -155,10 +155,18 @@ export interface EvalMethodMetrics {
   fn: number;
 }
 
+export interface LearningCurvePoint {
+  decisions: number;
+  accuracy: number;
+  correct: number;
+  total: number;
+}
+
 export interface EvalResults {
   generated_at: string;
   dataset_size: number;
   num_runs?: number;
   bank_id?: string;
   methods: EvalMethodMetrics[];
+  learning_curve?: LearningCurvePoint[];
 }

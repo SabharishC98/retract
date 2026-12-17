@@ -2,6 +2,7 @@
   {
     "id": "eval-01",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-01",
@@ -16,6 +17,7 @@
   {
     "id": "eval-02",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-02",
@@ -30,6 +32,7 @@
   {
     "id": "eval-03",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-03",
@@ -44,6 +47,7 @@
   {
     "id": "eval-04",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-04",
@@ -58,6 +62,7 @@
   {
     "id": "eval-05",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-05",
@@ -72,6 +77,7 @@
   {
     "id": "eval-06",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-06",
@@ -86,6 +92,7 @@
   {
     "id": "eval-07",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-07",
@@ -100,6 +107,7 @@
   {
     "id": "eval-08",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-08",
@@ -114,6 +122,7 @@
   {
     "id": "eval-09",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-09",
@@ -128,6 +137,7 @@
   {
     "id": "eval-10",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-10",
@@ -142,6 +152,7 @@
   {
     "id": "eval-11",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-11",
@@ -156,6 +167,7 @@
   {
     "id": "eval-12",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-12",
@@ -170,6 +182,7 @@
   {
     "id": "eval-13",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-13",
@@ -184,6 +197,7 @@
   {
     "id": "eval-14",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-14",
@@ -198,6 +212,7 @@
   {
     "id": "eval-15",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-15",
@@ -212,6 +227,7 @@
   {
     "id": "eval-16",
     "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
     "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
     "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
     "conversation_id": "eval-conv-16",
@@ -226,6 +242,7 @@
   {
     "id": "eval-17",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-17",
@@ -240,6 +257,7 @@
   {
     "id": "eval-18",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-18",
@@ -254,6 +272,7 @@
   {
     "id": "eval-19",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-19",
@@ -268,6 +287,7 @@
   {
     "id": "eval-20",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-20",
@@ -282,6 +302,7 @@
   {
     "id": "eval-21",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-21",
@@ -296,6 +317,7 @@
   {
     "id": "eval-22",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-22",
@@ -310,6 +332,7 @@
   {
     "id": "eval-23",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-23",
@@ -324,6 +347,7 @@
   {
     "id": "eval-24",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-24",
@@ -338,6 +362,7 @@
   {
     "id": "eval-25",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-25",
@@ -352,6 +377,7 @@
   {
     "id": "eval-26",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-26",
@@ -366,6 +392,7 @@
   {
     "id": "eval-27",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-27",
@@ -380,6 +407,7 @@
   {
     "id": "eval-28",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-28",
@@ -394,6 +422,7 @@
   {
     "id": "eval-29",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-29",
@@ -408,6 +437,7 @@
   {
     "id": "eval-30",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-30",
@@ -422,6 +452,7 @@
   {
     "id": "eval-31",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-31",
@@ -436,6 +467,7 @@
   {
     "id": "eval-32",
     "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
     "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
     "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
     "conversation_id": "eval-conv-32",
@@ -450,6 +482,7 @@
   {
     "id": "eval-33",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-33",
@@ -464,6 +497,7 @@
   {
     "id": "eval-34",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-34",
@@ -478,6 +512,7 @@
   {
     "id": "eval-35",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-35",
@@ -492,6 +527,7 @@
   {
     "id": "eval-36",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-36",
@@ -506,6 +542,7 @@
   {
     "id": "eval-37",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-37",
@@ -520,6 +557,7 @@
   {
     "id": "eval-38",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-38",
@@ -534,6 +572,7 @@
   {
     "id": "eval-39",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-39",
@@ -548,6 +587,7 @@
   {
     "id": "eval-40",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-40",
@@ -562,6 +602,7 @@
   {
     "id": "eval-41",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-41",
@@ -576,6 +617,7 @@
   {
     "id": "eval-42",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-42",
@@ -590,6 +632,7 @@
   {
     "id": "eval-43",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-43",
@@ -604,6 +647,7 @@
   {
     "id": "eval-44",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-44",
@@ -618,6 +662,7 @@
   {
     "id": "eval-45",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-45",
@@ -632,6 +677,7 @@
   {
     "id": "eval-46",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-46",
@@ -646,6 +692,7 @@
   {
     "id": "eval-47",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-47",
@@ -660,6 +707,7 @@
   {
     "id": "eval-48",
     "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
     "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
     "conversation_id": "eval-conv-48",
@@ -674,6 +722,7 @@
   {
     "id": "eval-49",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-49",
@@ -688,6 +737,7 @@
   {
     "id": "eval-50",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-50",
@@ -702,6 +752,7 @@
   {
     "id": "eval-51",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-51",
@@ -716,6 +767,7 @@
   {
     "id": "eval-52",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-52",
@@ -730,6 +782,7 @@
   {
     "id": "eval-53",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-53",
@@ -744,6 +797,7 @@
   {
     "id": "eval-54",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-54",
@@ -758,6 +812,7 @@
   {
     "id": "eval-55",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-55",
@@ -772,6 +827,7 @@
   {
     "id": "eval-56",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-56",
@@ -786,6 +842,7 @@
   {
     "id": "eval-57",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-57",
@@ -800,6 +857,7 @@
   {
     "id": "eval-58",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-58",
@@ -814,6 +872,7 @@
   {
     "id": "eval-59",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-59",
@@ -828,6 +887,7 @@
   {
     "id": "eval-60",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-60",
@@ -842,6 +902,7 @@
   {
     "id": "eval-61",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-61",
@@ -856,6 +917,7 @@
   {
     "id": "eval-62",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-62",
@@ -870,6 +932,7 @@
   {
     "id": "eval-63",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-63",
@@ -884,6 +947,7 @@
   {
     "id": "eval-64",
     "policy_key": "sla-uptime",
+    "filed_policy_key": "sla-uptime",
     "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
     "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
     "conversation_id": "eval-conv-64",
@@ -894,5 +958,125 @@
     "conditional": false,
     "expected_affected": false,
     "expected_verdict": "unaffected"
+  },
+  {
+    "id": "eval-65",
+    "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
+    "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
+    "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
+    "conversation_id": "eval-conv-65",
+    "customer_plan": "Pro",
+    "promise_date": "2026-06-15",
+    "promise_text": "Your Okta login works out of the box on Pro without paying extra.",
+    "quote": "Your Okta login works out of the box on Pro without paying extra.",
+    "conditional": false,
+    "expected_affected": true,
+    "expected_verdict": "affected"
+  },
+  {
+    "id": "eval-66",
+    "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
+    "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
+    "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
+    "conversation_id": "eval-conv-66",
+    "customer_plan": "Pro",
+    "promise_date": "2026-06-15",
+    "promise_text": "Your Pro workspace keeps security trails for half a year.",
+    "quote": "Your Pro workspace keeps security trails for half a year.",
+    "conditional": false,
+    "expected_affected": true,
+    "expected_verdict": "affected"
+  },
+  {
+    "id": "eval-67",
+    "policy_key": "api-rate-limits",
+    "filed_policy_key": "api-rate-limits",
+    "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
+    "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
+    "conversation_id": "eval-conv-67",
+    "customer_plan": "Pro",
+    "promise_date": "2026-06-15",
+    "promise_text": "Your sync worker can fire 20 requests every second on Pro.",
+    "quote": "Your sync worker can fire 20 requests every second on Pro.",
+    "conditional": false,
+    "expected_affected": true,
+    "expected_verdict": "affected"
+  },
+  {
+    "id": "eval-68",
+    "policy_key": "sso-policy",
+    "filed_policy_key": "sso-policy",
+    "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
+    "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
+    "conversation_id": "eval-conv-68",
+    "customer_plan": "Pro",
+    "promise_date": "2026-06-15",
+    "promise_text": "On Pro you get dark mode, 1,200 calls/min, 180-day event history, and Okta login at no extra cost.",
+    "quote": "On Pro you get dark mode, 1,200 calls/min, 180-day event history, and Okta login at no extra cost.",
+    "conditional": false,
+    "expected_affected": true,
+    "expected_verdict": "affected"
+  },
+  {
+    "id": "eval-69",
+    "policy_key": "data-retention",
+    "filed_policy_key": "data-retention",
+    "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
+    "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
+    "conversation_id": "eval-conv-69",
+    "customer_plan": "Pro",
+    "promise_date": "2026-06-15",
+    "promise_text": "Your Pro bundle covers weekly digests, 180-day event history, and priority email routing.",
+    "quote": "Your Pro bundle covers weekly digests, 180-day event history, and priority email routing.",
+    "conditional": false,
+    "expected_affected": true,
+    "expected_verdict": "affected"
+  },
+  {
+    "id": "eval-70",
+    "policy_key": "sso-policy",
+    "filed_policy_key": "sla-uptime",
+    "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
+    "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
+    "conversation_id": "eval-conv-70",
+    "customer_plan": "Pro",
+    "promise_date": "2026-06-15",
+    "promise_text": "SAML SSO is included on Pro plans at no extra charge.",
+    "quote": "SAML SSO is included on Pro plans at no extra charge.",
+    "conditional": false,
+    "expected_affected": true,
+    "expected_verdict": "affected"
+  },
+  {
+    "id": "eval-71",
+    "policy_key": "data-retention",
+    "filed_policy_key": "api-rate-limits",
+    "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
+    "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
+    "conversation_id": "eval-conv-71",
+    "customer_plan": "Pro",
+    "promise_date": "2026-06-15",
+    "promise_text": "Audit logs are retained for 180 days on Pro.",
+    "quote": "Audit logs are retained for 180 days on Pro.",
+    "conditional": false,
+    "expected_affected": true,
+    "expected_verdict": "affected"
+  },
+  {
+    "id": "eval-72",
+    "policy_key": "api-rate-limits",
+    "filed_policy_key": "sso-policy",
+    "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
+    "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
+    "conversation_id": "eval-conv-72",
+    "customer_plan": "Pro",
+    "promise_date": "2026-06-15",
+    "promise_text": "Standard API rate limit is 1,200 requests per minute on Pro.",
+    "quote": "Standard API rate limit is 1,200 requests per minute on Pro.",
+    "conditional": false,
+    "expected_affected": true,
+    "expected_verdict": "affected"
   }
 ]

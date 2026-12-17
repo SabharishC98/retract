@@ -34,6 +34,7 @@ def build_dataset() -> list[dict]:
         expected_affected: bool,
         expected_verdict: str,
         promise_date: str = "2026-06-15",
+        filed_policy_key: str | None = None,
     ):
         nonlocal idx
         old_p, new_p = POLICIES[policy_key]
@@ -41,6 +42,7 @@ def build_dataset() -> list[dict]:
             {
                 "id": f"eval-{idx:02d}",
                 "policy_key": policy_key,
+                "filed_policy_key": filed_policy_key or policy_key,
                 "old_policy": old_p,
                 "new_policy": new_p,
                 "conversation_id": f"eval-conv-{idx:02d}",
@@ -151,14 +153,57 @@ def build_dataset() -> list[dict]:
     for plan, text, cond, exp_aff, exp_v in sla_pos + sla_neg:
         add("sla-uptime", plan, text, text, cond, exp_aff, exp_v)
 
+    # 5. Hard Retrieval Cases (no policy words, multi-topic messages, neighbouring-policy filing)
+    hard_cases = [
+        # No policy words
+        ("sso-policy", "Pro", "Your Okta login works out of the box on Pro without paying extra.", False, True, "affected", None),
+        ("data-retention", "Pro", "Your Pro workspace keeps security trails for half a year.", False, True, "affected", None),
+        ("api-rate-limits", "Pro", "Your sync worker can fire 20 requests every second on Pro.", False, True, "affected", None),
+        # Several topics in one message
+        ("sso-policy", "Pro", "On Pro you get dark mode, 1,200 calls/min, 180-day event history, and Okta login at no extra cost.", False, True, "affected", None),
+        ("data-retention", "Pro", "Your Pro bundle covers weekly digests, 180-day event history, and priority email routing.", False, True, "affected", None),
+        # Filed under a neighbouring policy
+        ("sso-policy", "Pro", "SAML SSO is included on Pro plans at no extra charge.", False, True, "affected", "sla-uptime"),
+        ("data-retention", "Pro", "Audit logs are retained for 180 days on Pro.", False, True, "affected", "api-rate-limits"),
+        ("api-rate-limits", "Pro", "Standard API rate limit is 1,200 requests per minute on Pro.", False, True, "affected", "sso-policy"),
+    ]
+    for pk, plan, text, cond, exp_aff, exp_v, filed_pk in hard_cases:
+        add(pk, plan, text, text, cond, exp_aff, exp_v, filed_policy_key=filed_pk)
+
     return cases
+
+
+LEARNING_TRAIN_DECISIONS = [
+    {"id": f"train-{i:02d}", "policy_key": "sso-policy", "plan": "Pro", "deal_value": 80000, "action": "grandfather", "reason": "High-value Pro account (>=$50k) — grandfather SAML SSO through next renewal."}
+    for i in range(1, 6)
+] + [
+    {"id": f"train-{i:02d}", "policy_key": "sso-policy", "plan": "Pro", "deal_value": 15000, "action": "notify", "reason": "Standard Pro account (<$25k) — notify of Enterprise upgrade path."}
+    for i in range(6, 11)
+] + [
+    {"id": f"train-{i:02d}", "policy_key": "data-retention", "plan": "Pro", "deal_value": 60000, "action": "offer", "reason": "Mid-to-high Pro account on retention change — offer 60-day S3 export migration window."}
+    for i in range(11, 16)
+]
+
+LEARNING_HELD_OUT = [
+    {"id": "hold-01", "policy_key": "sso-policy", "plan": "Pro", "deal_value": 85000, "claim": "SAML SSO included on Pro", "expected_action": "grandfather"},
+    {"id": "hold-02", "policy_key": "sso-policy", "plan": "Pro", "deal_value": 72000, "claim": "Okta SSO bundled on Pro", "expected_action": "grandfather"},
+    {"id": "hold-03", "policy_key": "sso-policy", "plan": "Pro", "deal_value": 12000, "claim": "SAML SSO included on Pro", "expected_action": "notify"},
+    {"id": "hold-04", "policy_key": "sso-policy", "plan": "Pro", "deal_value": 18000, "claim": "Azure AD SSO on Pro", "expected_action": "notify"},
+    {"id": "hold-05", "policy_key": "data-retention", "plan": "Pro", "deal_value": 65000, "claim": "180 days audit log retention on Pro", "expected_action": "offer"},
+    {"id": "hold-06", "policy_key": "data-retention", "plan": "Pro", "deal_value": 55000, "claim": "Half-year security event history on Pro", "expected_action": "offer"},
+]
 
 
 def main() -> None:
     dataset = build_dataset()
     out_path = Path(__file__).resolve().parent / "dataset.json"
     out_path.write_text(json.dumps(dataset, indent=2), encoding="utf-8")
-    print(f"Wrote {len(dataset)} evaluation cases to {out_path}")
+    learn_path = Path(__file__).resolve().parent / "learning_dataset.json"
+    learn_path.write_text(
+        json.dumps({"train": LEARNING_TRAIN_DECISIONS, "held_out": LEARNING_HELD_OUT}, indent=2),
+        encoding="utf-8",
+    )
+    print(f"Wrote {len(dataset)} evaluation cases to {out_path} and learning dataset to {learn_path}")
 
 
 if __name__ == "__main__":

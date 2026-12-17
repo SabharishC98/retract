@@ -49,6 +49,35 @@ export function Eval() {
             <span>Generated: {new Date(results.generated_at).toLocaleString()}</span>
           </div>
           <MetricsTable methods={results.methods} />
+
+          {results.learning_curve && results.learning_curve.length > 0 && (
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+              <h3 className="mb-1 text-sm font-semibold text-slate-100">
+                Learning Curve · Suggestion Accuracy vs Retained Decisions (Hindsight Reflect)
+              </h3>
+              <p className="mb-4 text-xs text-slate-400">
+                Held-out human decision accuracy measured at 0, 5, and 15 retained precedents.
+              </p>
+              <div className="space-y-3">
+                {results.learning_curve.map((pt) => (
+                  <div key={pt.decisions} className="space-y-1">
+                    <div className="flex justify-between text-xs text-slate-300">
+                      <span>{pt.decisions} retained decisions</span>
+                      <span>
+                        {(pt.accuracy * 100).toFixed(1)}% ({pt.correct}/{pt.total})
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-indigo-500 transition-all"
+                        style={{ width: `${Math.round(pt.accuracy * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       ) : (
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center text-sm text-slate-500">

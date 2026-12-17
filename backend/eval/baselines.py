@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 from typing import Iterable
 import numpy as np
@@ -12,7 +13,7 @@ class EvalDoc:
 
 
 class PlainVectorRetriever:
-    """Baseline (b): plain cosine vector search using local sentence-transformers with identical policy filter."""
+    """Baseline (b): plain cosine vector search using local sentence-transformers with identical two-pass retrieval."""
 
     def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
         from sentence_transformers import SentenceTransformer
@@ -31,19 +32,21 @@ class PlainVectorRetriever:
         self._embeddings = np.asarray(embs, dtype=np.float32)
 
     def search(self, query: str, policy_key: str, threshold: float = 0.25) -> list[Hit]:
-        """Search all documents matching policy_key above cosine threshold (no artificial top_k=5 cap)."""
+        """Pass 1 with policy_key filter + Pass 2 without policy filter (matching Hindsight)."""
         if self._embeddings is None or not self._docs:
             return []
         q_emb = np.asarray(self._model.encode([query], normalize_embeddings=True)[0], dtype=np.float32)
         scores = self._embeddings @ q_emb
-        hits: list[Hit] = []
+        seen: dict[str, Hit] = {}
         for idx in np.argsort(scores)[::-1]:
             doc = self._docs[int(idx)]
-            if doc.policy_key != policy_key:
-                continue
-            if float(scores[idx]) >= threshold:
-                hits.append(Hit(text=doc.text, document_id=doc.document_id, tags=[f"policy:{doc.policy_key}"]))
-        return hits
+            score = float(scores[idx])
+            if doc.policy_key == policy_key and score >= threshold:
+                seen[doc.document_id] = Hit(text=doc.text, document_id=doc.document_id, tags=[f"policy:{doc.policy_key}"])
+            elif score >= max(threshold, 0.35):
+                # Second pass without policy filter
+                seen[doc.document_id] = Hit(text=doc.text, document_id=doc.document_id, tags=[f"policy:{doc.policy_key}"])
+        return list(seen.values())
 
 
 async def retrieve_memory_off() -> list[Hit]:
@@ -57,16 +60,14 @@ async def retrieve_hindsight(
     old_policy: str,
     new_policy: str,
 ) -> list[Hit]:
-    """Method (c): Hindsight multi-query recall with strict policy tag filter and high budget."""
-    import asyncio
-
+    """Method (c): Hindsight multi-query recall (pass 1 with policy tag, pass 2 without policy filter)."""
     queries = [
         old_policy,
         new_policy,
         f"Pro plan promises about {policy_key}: {old_policy[:120]}",
         f"Enterprise plan promises about {policy_key}: {old_policy[:120]}",
     ]
-    results = await asyncio.gather(
+    pass1 = asyncio.gather(
         *(
             memory.recall(
                 query=q,
@@ -77,8 +78,13 @@ async def retrieve_hindsight(
             for q in queries
         )
     )
+    pass2 = asyncio.gather(
+        memory.recall(query=old_policy, tags=["kind:promise"], max_tokens=4096, budget="high"),
+        memory.recall(query=new_policy, tags=["kind:promise"], max_tokens=4096, budget="high"),
+    )
+    results1, results2 = await asyncio.gather(pass1, pass2)
     seen: dict[str, Hit] = {}
-    for hits in results:
+    for hits in [*results1, *results2]:
         for h in hits:
             if h.document_id and h.document_id not in seen:
                 seen[h.document_id] = h

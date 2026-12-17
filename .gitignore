@@ -25,5 +25,6 @@ frontend/.vite/
 .env.*.local
 
 # Eval & scratch
+backend/eval/verdict_cache.json
 .DS_Store
 Thumbs.db
