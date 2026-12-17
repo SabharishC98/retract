@@ -1,7 +1,6 @@
 import asyncio
 from dataclasses import dataclass
-from typing import Iterable
-import numpy as np
+from typing import Any, Iterable
 from app.memory.base import Hit, MemoryStore
 
 
@@ -20,9 +19,11 @@ class PlainVectorRetriever:
 
         self._model = SentenceTransformer(model_name)
         self._docs: list[EvalDoc] = []
-        self._embeddings: np.ndarray | None = None
+        self._embeddings: Any = None
 
     def index(self, docs: Iterable[EvalDoc]) -> None:
+        import numpy as np
+
         self._docs = list(docs)
         if not self._docs:
             self._embeddings = None
@@ -35,6 +36,8 @@ class PlainVectorRetriever:
         """Pass 1 with policy_key filter + Pass 2 without policy filter (matching Hindsight)."""
         if self._embeddings is None or not self._docs:
             return []
+        import numpy as np
+
         q_emb = np.asarray(self._model.encode([query], normalize_embeddings=True)[0], dtype=np.float32)
         scores = self._embeddings @ q_emb
         seen: dict[str, Hit] = {}

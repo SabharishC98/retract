@@ -20,12 +20,21 @@ EVAL_BANK_ID = "retract-eval"
 VERDICT_CACHE_PATH = Path(__file__).resolve().parent / "verdict_cache.json"
 
 
-def _verdict_cache_key(model: str, system_prompt: str, user_prompt: str) -> str:
-    """Key a verdict by the complete model and prompt inputs that produced it."""
+def _verdict_cache_key(
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+    run_index: int = 1,
+    num_runs: int = 1,
+) -> str:
+    """Key a verdict by model and prompt inputs; prefix with r{run_index} only when num_runs > 1."""
     payload = json.dumps(
         [model, system_prompt, user_prompt], ensure_ascii=False, separators=(",", ":")
     ).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
+    digest = hashlib.sha256(payload).hexdigest()
+    if num_runs > 1:
+        return f"r{run_index}:{digest}"
+    return digest
 
 
 def _load_verdict_cache() -> dict[str, str]:
@@ -98,6 +107,7 @@ async def _run_single_pass(
     vector_retriever: PlainVectorRetriever,
     run_index: int,
     verdict_cache: dict[str, str],
+    num_runs: int = 3,
 ) -> dict:
     await _recreate_eval_bank(store)
     sem = asyncio.Semaphore(6)
@@ -149,7 +159,9 @@ async def _run_single_pass(
             predicted_affected = False
             if was_recalled:
                 model = getattr(llm, "_model", get_settings().groq_model)
-                cache_key = f"r{run_index}:{method_name}:{_verdict_cache_key(model, JUDGE, _judge_prompt(item))}"
+                cache_key = _verdict_cache_key(
+                    model, JUDGE, _judge_prompt(item), run_index=run_index, num_runs=num_runs
+                )
                 verdict = verdict_cache.get(cache_key)
                 if verdict is None:
                     async with judge_sem:
@@ -292,7 +304,11 @@ async def run_evaluation(num_runs: int = 3) -> dict:
     try:
         for r in range(1, num_runs + 1):
             print(f"Running evaluation pass {r}/{num_runs} against live Hindsight ({EVAL_BANK_ID}) + Groq...")
-            runs.append(await _run_single_pass(dataset, store, llm, vector_retriever, r, verdict_cache))
+            runs.append(
+                await _run_single_pass(
+                    dataset, store, llm, vector_retriever, r, verdict_cache, num_runs=num_runs
+                )
+            )
         learning_curve = await _run_learning_eval(store, llm)
     except LLMError as exc:
         print(f"ERROR: Groq LLM failed (partial verdicts saved to {VERDICT_CACHE_PATH} for resume): {exc}", file=sys.stderr)
