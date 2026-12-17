@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Compass } from "lucide-react";
 import { api } from "./api";
+import { GuidedDemo } from "./components/GuidedDemo";
 import {
   CasesOutlineIcon,
   ChangeOutlineIcon,
@@ -36,17 +38,31 @@ function StatusRow({ label, status }: { label: string; status?: string }) {
   );
 }
 
-function TopRibbon() {
+function TopRibbon({ demoOpen, onToggleDemo }: { demoOpen: boolean; onToggleDemo: () => void }) {
   const { pathname } = useLocation();
   const active = NAV_ITEMS.find((n) => (n.to === "/" ? pathname === "/" : pathname.startsWith(n.to))) || NAV_ITEMS[0];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gold/40 bg-[#f7f3eb]/90 px-6 py-2.5 backdrop-blur">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gold/40 bg-[#f7f3eb]/90 px-4 py-2.5 backdrop-blur sm:px-6">
       <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-navy/80">
         <span className="font-semibold text-navy">{active.label}</span>
         <span className="hidden text-slate-400 sm:inline">/ {active.sub}</span>
       </div>
-      <div className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
-        Promise Audit &amp; Remediation Ledger
+      <div className="flex items-center gap-3">
+        <span className="hidden font-mono text-[10px] uppercase tracking-widest text-slate-500 lg:inline">
+          Promise Audit &amp; Remediation Ledger
+        </span>
+        <button
+          type="button"
+          onClick={onToggleDemo}
+          className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
+            demoOpen
+              ? "border-navy bg-navy text-gold"
+              : "border-gold bg-gold/20 text-navy hover:bg-gold/35"
+          }`}
+        >
+          <Compass className="h-3.5 w-3.5" />
+          {demoOpen ? "Hide Guided Demo" : "Start Guided Demo"}
+        </button>
       </div>
     </div>
   );
@@ -54,6 +70,7 @@ function TopRibbon() {
 
 export function App() {
   const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [demoOpen, setDemoOpen] = useState<boolean>(false);
 
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth(null));
@@ -136,8 +153,9 @@ export function App() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopRibbon />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 md:px-8">
+          <TopRibbon demoOpen={demoOpen} onToggleDemo={() => setDemoOpen((v) => !v)} />
+          <GuidedDemo open={demoOpen} onClose={() => setDemoOpen(false)} />
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-5 md:px-8">
             <Routes>
               <Route path="/" element={<Chat />} />
               <Route path="/changes" element={<Change />} />

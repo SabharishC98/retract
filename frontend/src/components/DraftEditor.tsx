@@ -67,6 +67,7 @@ export function DraftEditor({
 
       <textarea
         rows={6}
+        aria-label="Remediation draft message"
         value={draftText}
         disabled={!canEdit || saving}
         onChange={(e) => setDraftText(e.target.value)}
@@ -130,10 +131,13 @@ export function DraftEditor({
       )}
 
       {canSend && (
-        <div className="flex items-center justify-between border-t border-slate-200 pt-3">
-          <span className="text-xs text-slate-600">
-            Simulated send only (records status as sent without external delivery).
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
+          <div className="flex items-center gap-2 text-xs text-slate-600">
+            <span className="rounded border border-gold bg-gold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-navy">
+              Simulated Only
+            </span>
+            <span>Records status as sent and retains correction in Hindsight without transmitting real email.</span>
+          </div>
           <button
             type="button"
             disabled={saving}
@@ -141,7 +145,7 @@ export function DraftEditor({
             className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-4 py-1.5 text-xs font-bold text-navy hover:bg-gold/90 disabled:opacity-40"
           >
             <Send className="h-3.5 w-3.5" />
-            Simulated Send
+            Record Simulated Send
           </button>
         </div>
       )}

@@ -267,22 +267,46 @@ export function Change() {
                 </div>
               </div>
 
-              {(ch.old_text || ch.new_text) && (
-                <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
-                  <div className="rounded border border-rose-200 bg-rose-50/70 p-2.5 text-slate-800">
-                    <span className="mb-1 block font-semibold text-rose-700">
-                      Old (v{ch.old_version})
-                    </span>
-                    {ch.old_text}
+              {(ch.old_text || ch.new_text) && (() => {
+                const oldWords = (ch.old_text || "").split(/\s+/).filter(Boolean);
+                const newWords = (ch.new_text || "").split(/\s+/).filter(Boolean);
+                const oldSet = new Set(oldWords);
+                const newSet = new Set(newWords);
+                return (
+                  <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
+                    <div className="rounded border border-rose-200 bg-rose-50/70 p-2.5 text-slate-800">
+                      <span className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-rose-700">
+                        Historical Policy (v{ch.old_version})
+                      </span>
+                      <div className="leading-relaxed">
+                        {oldWords.map((w, idx) => (
+                          <span
+                            key={`o-${idx}`}
+                            className={!newSet.has(w) ? "rounded bg-rose-200/80 px-0.5 line-through" : ""}
+                          >
+                            {w}{" "}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded border border-emerald-200 bg-emerald-50/70 p-2.5 text-slate-800">
+                      <span className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
+                        Updated Policy (v{ch.new_version})
+                      </span>
+                      <div className="leading-relaxed">
+                        {newWords.map((w, idx) => (
+                          <span
+                            key={`n-${idx}`}
+                            className={!oldSet.has(w) ? "rounded bg-emerald-200/80 px-0.5 font-semibold" : ""}
+                          >
+                            {w}{" "}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                  <div className="rounded border border-emerald-200 bg-emerald-50/70 p-2.5 text-slate-800">
-                    <span className="mb-1 block font-semibold text-emerald-800">
-                      New (v{ch.new_version})
-                    </span>
-                    {ch.new_text}
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {ch.error && <p className="text-xs text-rose-700">Error: {ch.error}</p>}
 

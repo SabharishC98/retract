@@ -27,16 +27,31 @@ export class ApiError extends Error {
   }
 }
 
+const ALLOWED_API_PREFIXES = [
+  "/health",
+  "/customers",
+  "/chat",
+  "/policies",
+  "/changes",
+  "/cases",
+  "/memory",
+  "/eval",
+] as const;
+
 function buildApiUrl(path: string): string {
   if (!path.startsWith("/") || path.includes("..") || path.startsWith("//")) {
     throw new ApiError("INVALID_PATH", "Invalid API path", 400);
   }
   const [rawPathname, rawQuery] = path.split("?", 2);
+  if (!ALLOWED_API_PREFIXES.some((prefix) => rawPathname === prefix || rawPathname.startsWith(`${prefix}/`))) {
+    throw new ApiError("INVALID_PATH", "Disallowed API route", 400);
+  }
   const safeSegments = rawPathname
     .split("/")
     .filter((seg) => seg.length > 0)
     .map((seg) => encodeURIComponent(decodeURIComponent(seg)));
-  const safePath = `/${safeSegments.join("/")}${rawQuery !== undefined ? `?${rawQuery}` : ""}`;
+  const safeQuery = rawQuery !== undefined ? `?${new URLSearchParams(rawQuery).toString()}` : "";
+  const safePath = `/${safeSegments.join("/")}${safeQuery}`;
   const base = API_URL.endsWith("/") ? API_URL.slice(0, -1) : API_URL;
   const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost";
   const url = new URL(`${base}${safePath}`, origin);

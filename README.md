@@ -87,6 +87,34 @@ Only recalled document IDs are hydrated from SQLite, and only live promises are 
 - **`recall`**: Discovers candidate promises semantically across paraphrases and misfiled policies (`budget="high"`), rather than relying on fragile SQL keyword scans.
 - **`reflect`**: Synthesizes past human decisions (`kind:decision`) with cited `document_id` sources so later policy changes surface grounded remediation suggestions while keeping humans in control.
 
+```python
+# backend/app/memory/hindsight.py
+await self._client.aretain(
+    bank_id=self._bank_id,
+    content=content,
+    document_id=document_id,
+    tags=tags,
+    context=context,
+    timestamp=timestamp,
+)
+
+resp = await self._client.arecall(
+    bank_id=self._bank_id,
+    query=query,
+    tags=tags,
+    tags_match="all_strict" if tags else "any",
+    max_tokens=max_tokens,
+    budget=budget,
+)
+
+resp = await self._client.areflect(
+    bank_id=self._bank_id,
+    query=query,
+    tags=tags,
+    include_facts=True,
+)
+```
+
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/HINDSIGHT.md](docs/HINDSIGHT.md), and [docs/DECISIONS.md](docs/DECISIONS.md) for more detail.
 
 ## Evaluation results

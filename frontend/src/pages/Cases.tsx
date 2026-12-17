@@ -330,6 +330,31 @@ export function Cases() {
                         {detail.case.reason}
                       </p>
                     </div>
+
+                    <div className="grid grid-cols-2 gap-2 border-t border-gold/30 pt-3 text-[11px] sm:grid-cols-4">
+                      <div className="rounded-sm border border-slate-200 bg-white p-2">
+                        <div className="font-mono text-[9px] uppercase text-slate-500">1. Historical Policy</div>
+                        <div className="font-mono font-semibold text-navy">
+                          {detail.case.policy_key} v{detail.case.policy_version}
+                        </div>
+                      </div>
+                      <div className="rounded-sm border border-slate-200 bg-white p-2">
+                        <div className="font-mono text-[9px] uppercase text-slate-500">2. Promise Captured</div>
+                        <div className="truncate font-mono font-semibold text-navy" title={detail.case.conversation_id}>
+                          conv:{detail.case.conversation_id}
+                        </div>
+                      </div>
+                      <div className="rounded-sm border border-slate-200 bg-white p-2">
+                        <div className="font-mono text-[9px] uppercase text-slate-500">3. Impact Verdict</div>
+                        <div className="font-mono font-semibold uppercase text-navy">{detail.case.verdict}</div>
+                      </div>
+                      <div className="rounded-sm border border-slate-200 bg-white p-2">
+                        <div className="font-mono text-[9px] uppercase text-slate-500">4. Review State</div>
+                        <div className="font-mono font-semibold uppercase text-navy">
+                          {detail.case.status === "sent" ? "sent (simulated)" : detail.case.status}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm md:grid-cols-2">
