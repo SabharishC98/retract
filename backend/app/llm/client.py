@@ -37,7 +37,7 @@ class GroqLLMClient:
         kwargs: dict = {
             "model": self._model,
             "messages": messages,
-            "reasoning_effort": "low",
+            "extra_body": {"reasoning_effort": "low"},
             "temperature": 0.2,
         }
         if json_mode:
