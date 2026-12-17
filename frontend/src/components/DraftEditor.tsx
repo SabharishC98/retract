@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Save, Send, XCircle } from "lucide-react";
+import { Check, CheckCircle2, Copy, Save, Send, XCircle } from "lucide-react";
 import type { CaseListItem } from "../types";
 
 interface DraftEditorProps {
@@ -20,6 +20,7 @@ export function DraftEditor({
   const [draftText, setDraftText] = useState(item.draft);
   const [reason, setReason] = useState(item.decision_reason || "");
   const [actor, setActor] = useState(item.decided_by || "Support Lead");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setDraftText(item.draft);

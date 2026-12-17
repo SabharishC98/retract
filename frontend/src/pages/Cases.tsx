@@ -16,14 +16,21 @@ export function Cases() {
   });
   const [verdictFilter, setVerdictFilter] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [cases, setCases] = useState<CaseListItem[]>([]);
   const [selectedCaseId, setSelectedCaseId] = useState<number | null>(null);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const detailRef = useRef<HTMLDivElement | null>(null);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2600);
+  }
 
   useEffect(() => {
     api
@@ -83,6 +90,38 @@ export function Cases() {
     }
   }
 
+  const filteredCases = cases.filter((c) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      c.customer_name.toLowerCase().includes(q) ||
+      c.quote.toLowerCase().includes(q) ||
+      c.claim.toLowerCase().includes(q)
+    );
+  });
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+        return;
+      }
+      if (!filteredCases.length) return;
+      const idx = filteredCases.findIndex((c) => c.id === selectedCaseId);
+      if (e.key === "ArrowDown" || e.key === "j") {
+        e.preventDefault();
+        const next = filteredCases[Math.min(filteredCases.length - 1, idx + 1)];
+        if (next) handleSelectCase(next.id);
+      } else if (e.key === "ArrowUp" || e.key === "k") {
+        e.preventDefault();
+        const prev = filteredCases[Math.max(0, idx - 1)];
+        if (prev) handleSelectCase(prev.id);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredCases, selectedCaseId]);
+
   async function handleSaveDraft(text: string) {
     if (!selectedCaseId || !changeId) return;
     setSaving(true);
@@ -90,6 +129,7 @@ export function Cases() {
     try {
       await api.updateDraft(selectedCaseId, text);
       await refreshCases(changeId);
+      showToast("Draft saved.");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to save draft");
     } finally {
@@ -104,6 +144,7 @@ export function Cases() {
     try {
       await api.decideCase(selectedCaseId, { action, reason, actor });
       await refreshCases(changeId);
+      showToast(`Case ${action === "approve" ? "approved" : "rejected"} and retained in Hindsight.`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to submit decision");
     } finally {
@@ -118,6 +159,7 @@ export function Cases() {
     try {
       await api.applySuggestion(selectedCaseId);
       await refreshCases(changeId);
+      showToast("Learned suggestion applied to draft.");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to apply suggestion");
     } finally {
@@ -132,6 +174,7 @@ export function Cases() {
     try {
       await api.sendCase(selectedCaseId);
       await refreshCases(changeId);
+      showToast("Simulated send recorded & promise marked corrected.");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to send");
     } finally {
@@ -141,50 +184,78 @@ export function Cases() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="text-xs font-medium text-slate-600">
-            Change
-            <select
-              value={changeId ?? ""}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setChangeId(v);
-                setSearchParams({ change: String(v) });
-              }}
-              className="ml-2 rounded-lg border border-slate-300 bg-sand/40 px-3 py-1.5 text-sm text-slate-900 focus:border-navy focus:outline-none"
-            >
-              {changes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  #{c.id} {c.policy_key} (v{c.old_version} → v{c.new_version})
-                </option>
-              ))}
-            </select>
-          </label>
-          <select
-            value={verdictFilter}
-            onChange={(e) => setVerdictFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-sand/40 px-2.5 py-1.5 text-xs text-slate-800 focus:border-navy focus:outline-none"
-          >
-            <option value="">All verdicts</option>
-            <option value="affected">affected</option>
-            <option value="unsure">unsure</option>
-            <option value="unaffected">unaffected</option>
-          </select>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-sand/40 px-2.5 py-1.5 text-xs text-slate-800 focus:border-navy focus:outline-none"
-          >
-            <option value="">All statuses</option>
-            <option value="open">open</option>
-            <option value="approved">approved</option>
-            <option value="rejected">rejected</option>
-            <option value="sent">sent</option>
-          </select>
+      <div className="space-y-3 rounded-sm border border-gold/45 bg-[#fcfaf6] p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="font-mono text-xs font-medium text-slate-600">
+              Change
+              <select
+                value={changeId ?? ""}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setChangeId(v);
+                  setSearchParams({ change: String(v) });
+                }}
+                className="ml-2 rounded-sm border border-slate-300 bg-white px-3 py-1.5 font-sans text-sm text-slate-900 focus:border-navy focus:outline-none"
+              >
+                {changes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    #{c.id} {c.policy_key} (v{c.old_version} → v{c.new_version})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter customer or quote..."
+              className="w-52 rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-navy focus:outline-none"
+            />
+          </div>
+          <span className="font-mono text-[11px] text-slate-500">
+            {filteredCases.length} cases · Use ↑ / ↓ keys
+          </span>
         </div>
-        <span className="text-xs font-medium text-slate-600">{cases.length} cases (ranked by risk)</span>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {["", "affected", "unsure", "unaffected"].map((v) => (
+            <button
+              key={v || "all-v"}
+              type="button"
+              onClick={() => setVerdictFilter(v)}
+              className={`rounded-sm border px-2.5 py-1 font-mono text-[11px] uppercase transition ${
+                verdictFilter === v
+                  ? "border-navy bg-navy text-white"
+                  : "border-gold/40 bg-white text-slate-700 hover:border-navy/50"
+              }`}
+            >
+              {v || "All Verdicts"}
+            </button>
+          ))}
+          <span className="mx-1 text-slate-300">|</span>
+          {["", "open", "approved", "rejected", "sent"].map((s) => (
+            <button
+              key={s || "all-s"}
+              type="button"
+              onClick={() => setStatusFilter(s)}
+              className={`rounded-sm border px-2.5 py-1 font-mono text-[11px] uppercase transition ${
+                statusFilter === s
+                  ? "border-gold bg-gold/25 font-bold text-navy"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-gold"
+              }`}
+            >
+              {s || "All Statuses"}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {toast && (
+        <div className="rounded-sm border border-navy bg-navy px-4 py-2.5 font-mono text-xs font-medium text-gold shadow-[3px_3px_0px_#b89a5a]">
+          ✓ {toast}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800">
@@ -203,7 +274,7 @@ export function Cases() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="max-h-[72vh] space-y-2.5 overflow-y-auto pr-1">
-            {cases.map((item) => (
+            {filteredCases.map((item) => (
               <CaseCard
                 key={item.id}
                 item={item}
