@@ -17,13 +17,13 @@ export function Timeline({ timeline }: TimelineProps) {
     <div className="space-y-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-200 pb-2">
         <div>
-          <h3 className="text-sm font-semibold text-aubergine">{timeline.customer.name}</h3>
+          <h3 className="text-sm font-semibold text-navy">{timeline.customer.name}</h3>
           <p className="text-xs text-slate-600">
             {timeline.customer.plan} · ${timeline.customer.deal_value.toLocaleString()}
             {timeline.customer.renewal_date ? ` · Renews ${timeline.customer.renewal_date}` : ""}
           </p>
         </div>
-        <span className="rounded bg-mist px-2 py-0.5 text-xs font-medium text-slate-700">
+        <span className="rounded bg-sand px-2 py-0.5 text-xs font-medium text-slate-700">
           {timeline.promises.length} promises · {timeline.cases.length} cases
         </span>
       </div>
@@ -37,9 +37,9 @@ export function Timeline({ timeline }: TimelineProps) {
             {timeline.promises.map((p) => (
               <li
                 key={p.id}
-                className="rounded-lg border border-slate-200 bg-mist/45 p-2 text-xs"
+                className="rounded-lg border border-slate-200 bg-sand/45 p-2 text-xs"
               >
-                <div className="flex items-center justify-between text-[11px] font-medium text-aubergine">
+                <div className="flex items-center justify-between text-[11px] font-medium text-navy">
                   <span>
                     {p.policy_key} v{p.policy_version} · {p.status}
                   </span>

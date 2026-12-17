@@ -25,13 +25,13 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-mist text-slate-800">
+      <div className="min-h-screen bg-sand text-slate-800">
         <header className="border-b border-slate-300 bg-white/90 backdrop-blur">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3">
             <div className="flex items-center gap-6">
               <div className="flex items-center gap-2">
-                <span className="inline-block h-3 w-3 rounded-full bg-marigold ring-2 ring-aubergine" />
-                <span className="text-lg font-bold tracking-tight text-aubergine">
+                <span className="inline-block h-3 w-3 rounded-full bg-gold ring-2 ring-navy" />
+                <span className="text-lg font-bold tracking-tight text-navy">
                   Retract
                 </span>
               </div>
@@ -44,8 +44,8 @@ export function App() {
                     className={({ isActive }) =>
                       `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                         isActive
-                          ? "bg-aubergine text-white shadow-sm"
-                          : "text-slate-700 hover:bg-mist hover:text-aubergine"
+                          ? "bg-navy text-white shadow-sm"
+                          : "text-slate-700 hover:bg-sand hover:text-navy"
                       }`
                     }
                   >
@@ -60,7 +60,7 @@ export function App() {
                 className={`rounded-full border px-2.5 py-0.5 ${
                   health?.db === "ok"
                     ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-slate-300 bg-mist text-slate-600"
+                    : "border-slate-300 bg-sand text-slate-600"
                 }`}
               >
                 DB: {health?.db ?? "..."}
@@ -69,7 +69,7 @@ export function App() {
                 className={`rounded-full border px-2.5 py-0.5 ${
                   health?.hindsight === "ok"
                     ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-marigold/60 bg-marigold/15 text-aubergine"
+                    : "border-gold/60 bg-gold/15 text-navy"
                 }`}
               >
                 Hindsight: {health?.hindsight ?? "..."}
@@ -78,7 +78,7 @@ export function App() {
                 className={`rounded-full border px-2.5 py-0.5 ${
                   health?.llm === "ok"
                     ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-marigold/60 bg-marigold/15 text-aubergine"
+                    : "border-gold/60 bg-gold/15 text-navy"
                 }`}
               >
                 LLM: {health?.llm ?? "..."}

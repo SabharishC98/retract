@@ -34,8 +34,8 @@ export function DraftEditor({
   return (
     <div className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-aubergine">Remediation Draft</h4>
-        <span className="rounded bg-mist px-2 py-0.5 text-xs font-medium text-slate-700">
+        <h4 className="text-sm font-semibold text-navy">Remediation Draft</h4>
+        <span className="rounded bg-sand px-2 py-0.5 text-xs font-medium text-slate-700">
           Status: {item.status}
         </span>
       </div>
@@ -46,7 +46,7 @@ export function DraftEditor({
         disabled={!canEdit || saving}
         onChange={(e) => setDraftText(e.target.value)}
         placeholder="No draft generated (only affected cases receive automatic drafts, or write one here)."
-        className="w-full rounded-lg border border-slate-300 bg-mist/35 p-3 text-sm text-slate-900 focus:border-aubergine focus:outline-none disabled:opacity-60"
+        className="w-full rounded-lg border border-slate-300 bg-sand/35 p-3 text-sm text-slate-900 focus:border-navy focus:outline-none disabled:opacity-60"
       />
 
       {canEdit && (
@@ -55,7 +55,7 @@ export function DraftEditor({
             type="button"
             disabled={saving || !draftText.trim() || draftText === item.draft}
             onClick={() => onSaveDraft(draftText)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-mist px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-300/70 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-sand px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-300/70 disabled:opacity-40"
           >
             <Save className="h-3.5 w-3.5" />
             Save Draft
@@ -71,14 +71,14 @@ export function DraftEditor({
               value={actor}
               onChange={(e) => setActor(e.target.value)}
               placeholder="Reviewer name"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-aubergine focus:outline-none"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-navy focus:outline-none"
             />
             <input
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Decision reason (retained in Hindsight)"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-aubergine focus:outline-none"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-navy focus:outline-none"
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -86,9 +86,9 @@ export function DraftEditor({
               type="button"
               disabled={saving || !reason.trim() || !actor.trim()}
               onClick={() => onDecide("approve", reason.trim(), actor.trim())}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-aubergine px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-aubergine/90 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-navy/90 disabled:opacity-40"
             >
-              <CheckCircle2 className="h-3.5 w-3.5 text-marigold" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-gold" />
               Approve
             </button>
             <button
@@ -113,7 +113,7 @@ export function DraftEditor({
             type="button"
             disabled={saving}
             onClick={onSend}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-marigold px-4 py-1.5 text-xs font-bold text-aubergine hover:bg-marigold/90 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-4 py-1.5 text-xs font-bold text-navy hover:bg-gold/90 disabled:opacity-40"
           >
             <Send className="h-3.5 w-3.5" />
             Simulated Send
@@ -127,7 +127,7 @@ export function DraftEditor({
         </div>
       )}
       {item.status === "rejected" && (
-        <div className="rounded-lg border border-slate-200 bg-mist p-2.5 text-xs text-slate-600">
+        <div className="rounded-lg border border-slate-200 bg-sand p-2.5 text-xs text-slate-600">
           Rejected by {item.decided_by}: {item.decision_reason}
         </div>
       )}

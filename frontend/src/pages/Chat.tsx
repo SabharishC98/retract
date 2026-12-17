@@ -114,7 +114,7 @@ export function Chat() {
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-12 text-sm text-slate-600">
-        <Loader2 className="h-4 w-4 animate-spin text-aubergine" /> Loading customers...
+        <Loader2 className="h-4 w-4 animate-spin text-navy" /> Loading customers...
       </div>
     );
   }
@@ -128,7 +128,7 @@ export function Chat() {
             <select
               value={selectedId ?? ""}
               onChange={(e) => setSelectedId(Number(e.target.value))}
-              className="ml-2 rounded-lg border border-slate-300 bg-mist/40 px-3 py-1.5 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
+              className="ml-2 rounded-lg border border-slate-300 bg-sand/40 px-3 py-1.5 text-sm text-slate-900 focus:border-navy focus:outline-none"
             >
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -143,7 +143,7 @@ export function Chat() {
               type="text"
               value={conversationId}
               onChange={(e) => setConversationId(e.target.value)}
-              className="ml-2 w-36 rounded-lg border border-slate-300 bg-mist/40 px-2.5 py-1.5 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
+              className="ml-2 w-36 rounded-lg border border-slate-300 bg-sand/40 px-2.5 py-1.5 text-sm text-slate-900 focus:border-navy focus:outline-none"
             />
           </label>
         </div>
@@ -179,8 +179,8 @@ export function Chat() {
                     <div
                       className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm ${
                         m.role === "customer"
-                          ? "bg-aubergine text-white shadow-sm"
-                          : "border border-slate-200 bg-mist/55 text-slate-900"
+                          ? "bg-navy text-white shadow-sm"
+                          : "border border-slate-200 bg-sand/55 text-slate-900"
                       }`}
                     >
                       <div className="mb-1 flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider opacity-75">
@@ -191,7 +191,7 @@ export function Chat() {
                           <button
                             type="button"
                             onClick={() => handleRetryCapture(m.id)}
-                            className="rounded bg-marigold px-1.5 py-0.5 text-[10px] font-bold normal-case text-aubergine hover:bg-marigold/90"
+                            className="rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold normal-case text-navy hover:bg-gold/90"
                           >
                             Capture pending · Retry
                           </button>
@@ -210,14 +210,14 @@ export function Chat() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask a support question (e.g., Does Pro include SAML SSO?)"
-                className="flex-1 rounded-lg border border-slate-300 bg-mist/35 px-3 py-2 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
+                className="flex-1 rounded-lg border border-slate-300 bg-sand/35 px-3 py-2 text-sm text-slate-900 focus:border-navy focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={sending || !input.trim()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-aubergine px-4 py-2 text-sm font-semibold text-white hover:bg-aubergine/90 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-40"
               >
-                {sending ? <Loader2 className="h-4 w-4 animate-spin text-marigold" /> : <Send className="h-4 w-4 text-marigold" />}
+                {sending ? <Loader2 className="h-4 w-4 animate-spin text-gold" /> : <Send className="h-4 w-4 text-gold" />}
                 Send
               </button>
             </form>
@@ -235,8 +235,8 @@ export function Chat() {
             />
 
             {compareOffReply && (
-              <div className="rounded-xl border border-marigold/60 bg-marigold/15 p-3.5 text-xs shadow-sm">
-                <h4 className="mb-1 font-semibold uppercase tracking-wider text-aubergine">
+              <div className="rounded-xl border border-gold/60 bg-gold/15 p-3.5 text-xs shadow-sm">
+                <h4 className="mb-1 font-semibold uppercase tracking-wider text-navy">
                   Memory OFF Comparison (0 recalled facts)
                 </h4>
                 <p className="whitespace-pre-wrap text-slate-800">{compareOffReply}</p>

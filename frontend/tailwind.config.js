@@ -4,9 +4,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        mist: "#dde3e8",
-        aubergine: "#3a0f34",
-        marigold: "#eaaa00",
+        sand: "#e8e0d2",
+        gold: "#b89a5a",
+        navy: "#0e1d61",
       },
     },
   },

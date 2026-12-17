@@ -8,13 +8,13 @@ interface CaseCardProps {
 
 const VERDICT_STYLES: Record<string, string> = {
   affected: "bg-rose-50 text-rose-700 border-rose-200",
-  unsure: "bg-marigold/20 text-aubergine border-marigold/50",
+  unsure: "bg-gold/20 text-navy border-gold/50",
   unaffected: "bg-emerald-50 text-emerald-700 border-emerald-200",
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  open: "bg-mist text-slate-700",
-  approved: "bg-aubergine/10 text-aubergine",
+  open: "bg-sand text-slate-700",
+  approved: "bg-navy/10 text-navy",
   rejected: "bg-slate-200 text-slate-500 line-through",
   sent: "bg-emerald-100 text-emerald-800",
 };
@@ -26,13 +26,13 @@ export function CaseCard({ item, selected, onSelect }: CaseCardProps) {
       onClick={onSelect}
       className={`w-full rounded-xl border p-3.5 text-left transition ${
         selected
-          ? "border-aubergine bg-white ring-2 ring-marigold/60 shadow-sm"
-          : "border-slate-300 bg-white/85 hover:border-aubergine/50 hover:bg-white"
+          ? "border-navy bg-white ring-2 ring-gold/60 shadow-sm"
+          : "border-slate-300 bg-white/85 hover:border-navy/50 hover:bg-white"
       }`}
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="font-semibold text-slate-900">{item.customer_name}</span>
-        <span className="rounded-md bg-marigold/25 px-2 py-0.5 text-xs font-bold text-aubergine">
+        <span className="rounded-md bg-gold/25 px-2 py-0.5 text-xs font-bold text-navy">
           Risk {item.risk_score.toFixed(1)}
         </span>
       </div>

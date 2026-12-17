@@ -20,7 +20,7 @@ export function Eval() {
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-12 text-sm text-slate-600">
-        <Loader2 className="h-4 w-4 animate-spin text-aubergine" /> Loading evaluation metrics...
+        <Loader2 className="h-4 w-4 animate-spin text-navy" /> Loading evaluation metrics...
       </div>
     );
   }
@@ -28,14 +28,14 @@ export function Eval() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-bold text-aubergine">Evaluation Benchmark</h2>
+        <h2 className="text-lg font-bold text-navy">Evaluation Benchmark</h2>
         <p className="text-xs text-slate-600">
           Comparing Memory OFF, Plain Vector Search (sentence-transformers), and Hindsight using the same LLM judge.
         </p>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-marigold bg-marigold/15 p-3 text-sm text-aubergine">
+        <div className="rounded-lg border border-gold bg-gold/15 p-3 text-sm text-navy">
           {error}
         </div>
       )}
@@ -52,7 +52,7 @@ export function Eval() {
 
           {results.learning_curve && results.learning_curve.length > 0 && (
             <div className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
-              <h3 className="mb-1 text-sm font-semibold text-aubergine">
+              <h3 className="mb-1 text-sm font-semibold text-navy">
                 Learning Curve · Suggestion Accuracy vs Retained Decisions (Hindsight Reflect)
               </h3>
               <p className="mb-4 text-xs text-slate-600">
@@ -63,13 +63,13 @@ export function Eval() {
                   <div key={pt.decisions} className="space-y-1">
                     <div className="flex justify-between text-xs text-slate-700">
                       <span>{pt.decisions} retained decisions</span>
-                      <span className="font-semibold text-aubergine">
+                      <span className="font-semibold text-navy">
                         {(pt.accuracy * 100).toFixed(1)}% ({pt.correct}/{pt.total})
                       </span>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-mist">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-sand">
                       <div
-                        className="h-full rounded-full bg-aubergine transition-all"
+                        className="h-full rounded-full bg-navy transition-all"
                         style={{ width: `${Math.round(pt.accuracy * 100)}%` }}
                       />
                     </div>

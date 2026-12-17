@@ -92,7 +92,7 @@ export function Change() {
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-12 text-sm text-slate-600">
-        <Loader2 className="h-4 w-4 animate-spin text-aubergine" /> Loading policy changes...
+        <Loader2 className="h-4 w-4 animate-spin text-navy" /> Loading policy changes...
       </div>
     );
   }
@@ -101,7 +101,7 @@ export function Change() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-aubergine">Publish & Analyze Policy Change</h2>
+          <h2 className="text-lg font-bold text-navy">Publish & Analyze Policy Change</h2>
           <p className="text-xs text-slate-600">
             Update an active policy version, then discover affected customer promises via Hindsight.
           </p>
@@ -117,7 +117,7 @@ export function Change() {
       )}
 
       {analyzeNote && (
-        <div className="rounded-lg border border-marigold bg-marigold/15 p-3 text-sm font-medium text-aubergine">
+        <div className="rounded-lg border border-gold bg-gold/15 p-3 text-sm font-medium text-navy">
           {analyzeNote.message || `Analysis status: ${analyzeNote.status}`}
         </div>
       )}
@@ -137,7 +137,7 @@ export function Change() {
                 const p = activePolicies.find((ap) => ap.key === k);
                 if (p) setNewText(p.text);
               }}
-              className="w-full rounded-lg border border-slate-300 bg-mist/40 px-3 py-2 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-sand/40 px-3 py-2 text-sm text-slate-900 focus:border-navy focus:outline-none"
             >
               {activePolicies.map((p) => (
                 <option key={p.id} value={p.key}>
@@ -152,7 +152,7 @@ export function Change() {
               type="datetime-local"
               value={effectiveAt}
               onChange={(e) => setEffectiveAt(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-mist/40 px-3 py-2 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-sand/40 px-3 py-2 text-sm text-slate-900 focus:border-navy focus:outline-none"
             />
           </div>
         </div>
@@ -162,7 +162,7 @@ export function Change() {
             <label className="mb-1 block text-xs font-medium text-slate-600">
               Current Active Policy (v{currentPolicy?.version ?? "?"})
             </label>
-            <div className="min-h-[100px] rounded-lg border border-slate-200 bg-mist/45 p-3 text-sm text-slate-700">
+            <div className="min-h-[100px] rounded-lg border border-slate-200 bg-sand/45 p-3 text-sm text-slate-700">
               {currentPolicy?.text || "Select a policy"}
             </div>
           </div>
@@ -172,7 +172,7 @@ export function Change() {
               rows={4}
               value={newText}
               onChange={(e) => setNewText(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 focus:border-navy focus:outline-none"
             />
           </div>
         </div>
@@ -181,16 +181,16 @@ export function Change() {
           <button
             type="submit"
             disabled={submitting || !selectedKey || !newText.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-aubergine px-4 py-2 text-sm font-semibold text-white hover:bg-aubergine/90 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-40"
           >
-            <PlusCircle className="h-4 w-4 text-marigold" />
+            <PlusCircle className="h-4 w-4 text-gold" />
             Publish Change
           </button>
         </div>
       </form>
 
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-aubergine">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-navy">
           Published Changes ({changes.length})
         </h3>
         {changes.length === 0 ? (
@@ -205,7 +205,7 @@ export function Change() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-semibold text-aubergine">
+                  <span className="font-semibold text-navy">
                     Change #{ch.id} · {ch.policy_key}
                   </span>
                   <span className="ml-2 text-xs text-slate-500">
@@ -218,10 +218,10 @@ export function Change() {
                       ch.status === "done"
                         ? "bg-emerald-100 text-emerald-800"
                         : ch.status === "running"
-                        ? "bg-marigold/25 text-aubergine"
+                        ? "bg-gold/25 text-navy"
                         : ch.status === "failed"
                         ? "bg-rose-100 text-rose-800"
-                        : "bg-mist text-slate-700"
+                        : "bg-sand text-slate-700"
                     }`}
                   >
                     {ch.status}
@@ -230,18 +230,18 @@ export function Change() {
                     type="button"
                     onClick={() => handleAnalyze(ch.id)}
                     disabled={ch.status === "running"}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-aubergine px-3 py-1.5 text-xs font-semibold text-white hover:bg-aubergine/90 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy/90 disabled:opacity-40"
                   >
                     {ch.status === "running" ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-marigold" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-gold" />
                     ) : (
-                      <Play className="h-3.5 w-3.5 text-marigold" />
+                      <Play className="h-3.5 w-3.5 text-gold" />
                     )}
                     Analyze ({useMemory ? "Memory ON" : "Memory OFF"})
                   </button>
                   <Link
                     to={`/cases?change=${ch.id}`}
-                    className="rounded-lg border border-slate-300 bg-mist px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-300/70"
+                    className="rounded-lg border border-slate-300 bg-sand px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-300/70"
                   >
                     View Cases ({ch.counts.total})
                   </Link>
@@ -267,32 +267,32 @@ export function Change() {
 
               {ch.error && <p className="text-xs text-rose-700">Error: {ch.error}</p>}
 
-              <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-mist/50 p-3 text-xs sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-sand/50 p-3 text-xs sm:grid-cols-3">
                 <div>
                   <span className="text-slate-600">Customers Affected</span>
                   <div className="text-base font-bold text-rose-700">{ch.counts.affected}</div>
                 </div>
                 <div>
                   <span className="text-slate-600">Total Deal Value at Risk</span>
-                  <div className="text-base font-bold text-aubergine">
+                  <div className="text-base font-bold text-navy">
                     ${ch.counts.deal_value_at_risk.toLocaleString()}
                   </div>
                 </div>
                 <div>
                   <span className="text-slate-600">Renewals Within 60 Days</span>
-                  <div className="text-base font-bold text-aubergine">
+                  <div className="text-base font-bold text-navy">
                     {ch.counts.renewals_within_60d}
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
-                <div className="rounded-lg border border-slate-200 bg-mist/40 p-2.5 text-slate-600">
+                <div className="rounded-lg border border-slate-200 bg-sand/40 p-2.5 text-slate-600">
                   <span className="font-semibold text-slate-800">Memory OFF Baseline:</span>{" "}
                   0 candidates discovered (no recall across past chats).
                 </div>
-                <div className="rounded-lg border border-marigold/50 bg-marigold/15 p-2.5 text-slate-800">
-                  <span className="font-semibold text-aubergine">Memory ON (Hindsight):</span>{" "}
+                <div className="rounded-lg border border-gold/50 bg-gold/15 p-2.5 text-slate-800">
+                  <span className="font-semibold text-navy">Memory ON (Hindsight):</span>{" "}
                   {ch.counts.total} candidates ({ch.counts.affected} affected · {ch.counts.unsure} unsure ·{" "}
                   {ch.counts.unaffected} unaffected).
                 </div>

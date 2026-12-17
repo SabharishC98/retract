@@ -152,7 +152,7 @@ export function Cases() {
                 setChangeId(v);
                 setSearchParams({ change: String(v) });
               }}
-              className="ml-2 rounded-lg border border-slate-300 bg-mist/40 px-3 py-1.5 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
+              className="ml-2 rounded-lg border border-slate-300 bg-sand/40 px-3 py-1.5 text-sm text-slate-900 focus:border-navy focus:outline-none"
             >
               {changes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -164,7 +164,7 @@ export function Cases() {
           <select
             value={verdictFilter}
             onChange={(e) => setVerdictFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-mist/40 px-2.5 py-1.5 text-xs text-slate-800 focus:border-aubergine focus:outline-none"
+            className="rounded-lg border border-slate-300 bg-sand/40 px-2.5 py-1.5 text-xs text-slate-800 focus:border-navy focus:outline-none"
           >
             <option value="">All verdicts</option>
             <option value="affected">affected</option>
@@ -174,7 +174,7 @@ export function Cases() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-mist/40 px-2.5 py-1.5 text-xs text-slate-800 focus:border-aubergine focus:outline-none"
+            className="rounded-lg border border-slate-300 bg-sand/40 px-2.5 py-1.5 text-xs text-slate-800 focus:border-navy focus:outline-none"
           >
             <option value="">All statuses</option>
             <option value="open">open</option>
@@ -194,7 +194,7 @@ export function Cases() {
 
       {loading ? (
         <div className="flex items-center gap-2 py-12 text-sm text-slate-600">
-          <Loader2 className="h-4 w-4 animate-spin text-aubergine" /> Loading cases...
+          <Loader2 className="h-4 w-4 animate-spin text-navy" /> Loading cases...
         </div>
       ) : cases.length === 0 ? (
         <div className="rounded-xl border border-slate-300 bg-white p-8 text-center text-sm text-slate-600 shadow-sm">
@@ -216,7 +216,7 @@ export function Cases() {
           <div ref={detailRef} className="space-y-4 md:col-span-2">
             {loadingDetail ? (
               <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white p-6 text-sm text-slate-600 shadow-sm">
-                <Loader2 className="h-4 w-4 animate-spin text-aubergine" /> Loading case details & precedent reflection...
+                <Loader2 className="h-4 w-4 animate-spin text-navy" /> Loading case details & precedent reflection...
               </div>
             ) : (
               detail && (
@@ -224,7 +224,7 @@ export function Cases() {
                   <div className="space-y-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-base font-bold text-aubergine">
+                        <h3 className="text-base font-bold text-navy">
                           {detail.case.customer_name}
                         </h3>
                         <p className="text-xs text-slate-600">
@@ -232,29 +232,29 @@ export function Cases() {
                           {detail.case.renewal_date ? ` · Renews ${detail.case.renewal_date}` : ""}
                         </p>
                       </div>
-                      <span className="rounded-lg bg-marigold/25 px-2.5 py-1 text-xs font-bold text-aubergine">
+                      <span className="rounded-lg bg-gold/25 px-2.5 py-1 text-xs font-bold text-navy">
                         Risk Score: {detail.case.risk_score.toFixed(1)} / 100
                       </span>
                     </div>
 
-                    <div className="rounded-lg border border-slate-200 bg-mist/45 p-3 text-xs">
+                    <div className="rounded-lg border border-slate-200 bg-sand/45 p-3 text-xs">
                       <div className="mb-1 flex items-center justify-between text-slate-500">
                         <span>Source Promise ({detail.case.document_id})</span>
                         <span>{detail.case.conditional ? "Conditional" : "Unconditional"}</span>
                       </div>
                       <p className="font-semibold text-slate-900">{detail.case.claim}</p>
-                      <blockquote className="mt-1.5 border-l-2 border-marigold pl-2.5 italic text-slate-700">
+                      <blockquote className="mt-1.5 border-l-2 border-gold pl-2.5 italic text-slate-700">
                         "{detail.case.quote}"
                       </blockquote>
                       <p className="mt-2 text-slate-700">
-                        <span className="font-semibold text-aubergine">Judge reason:</span>{" "}
+                        <span className="font-semibold text-navy">Judge reason:</span>{" "}
                         {detail.case.reason}
                       </p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm md:grid-cols-2">
-                    <div className="rounded-lg border border-slate-200 bg-mist/45 p-3">
+                    <div className="rounded-lg border border-slate-200 bg-sand/45 p-3">
                       <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-600">
                         Round 1 · Cold Start (No Precedents)
                       </div>
@@ -266,13 +266,13 @@ export function Cases() {
                     <div
                       className={`rounded-lg border p-3 ${
                         detail.suggestion
-                          ? "border-marigold bg-marigold/15"
-                          : "border-slate-200 bg-mist/45"
+                          ? "border-gold bg-gold/15"
+                          : "border-slate-200 bg-sand/45"
                       }`}
                     >
-                      <div className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-aubergine">
+                      <div className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-navy">
                         <span className="inline-flex items-center gap-1.5">
-                          <Sparkles className="h-3.5 w-3.5 text-marigold" />
+                          <Sparkles className="h-3.5 w-3.5 text-gold" />
                           Round 2 · Learned Suggestion
                         </span>
                         {detail.suggestion &&
@@ -281,7 +281,7 @@ export function Cases() {
                               type="button"
                               disabled={saving}
                               onClick={handleApplySuggestion}
-                              className="rounded bg-aubergine px-2.5 py-1 text-[11px] font-semibold normal-case text-white hover:bg-aubergine/90 disabled:opacity-40"
+                              className="rounded bg-navy px-2.5 py-1 text-[11px] font-semibold normal-case text-white hover:bg-navy/90 disabled:opacity-40"
                             >
                               Apply Suggestion to Draft
                             </button>
@@ -289,7 +289,7 @@ export function Cases() {
                       </div>
                       {detail.suggestion ? (
                         <div className="space-y-2">
-                          <div className="text-xs font-bold text-aubergine">
+                          <div className="text-xs font-bold text-navy">
                             {detail.suggestion.action.toUpperCase()} (pending human approval)
                           </div>
                           <p className="text-xs text-slate-800">{detail.suggestion.rationale}</p>

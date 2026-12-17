@@ -31,7 +31,7 @@ export function Memory() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-bold text-aubergine">Hindsight Memory Search</h2>
+        <h2 className="text-lg font-bold text-navy">Hindsight Memory Search</h2>
         <p className="text-xs text-slate-600">
           Query retained promises, policies, and past human decisions directly from the Hindsight bank.
         </p>
@@ -46,12 +46,12 @@ export function Memory() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search memory (e.g., SAML SSO Pro plan grandfather)"
-          className="min-w-[240px] flex-1 rounded-lg border border-slate-300 bg-mist/35 px-3 py-2 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
+          className="min-w-[240px] flex-1 rounded-lg border border-slate-300 bg-sand/35 px-3 py-2 text-sm text-slate-900 focus:border-navy focus:outline-none"
         />
         <select
           value={kind}
           onChange={(e) => setKind(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-mist/40 px-3 py-2 text-sm text-slate-800 focus:border-aubergine focus:outline-none"
+          className="rounded-lg border border-slate-300 bg-sand/40 px-3 py-2 text-sm text-slate-800 focus:border-navy focus:outline-none"
         >
           <option value="">All kinds</option>
           <option value="promise">kind:promise</option>
@@ -61,9 +61,9 @@ export function Memory() {
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-aubergine px-4 py-2 text-sm font-semibold text-white hover:bg-aubergine/90 disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-40"
         >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin text-marigold" /> : <Search className="h-4 w-4 text-marigold" />}
+          {loading ? <Loader2 className="h-4 w-4 animate-spin text-gold" /> : <Search className="h-4 w-4 text-gold" />}
           Search
         </button>
       </form>

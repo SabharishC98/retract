@@ -13,7 +13,7 @@ export function SourceTrace({
 }: SourceTraceProps) {
   return (
     <div className="rounded-xl border border-slate-300 bg-white p-3.5 shadow-sm">
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-aubergine">
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-navy">
         {title} ({hits.length})
       </h4>
       {hits.length === 0 ? (
@@ -23,10 +23,10 @@ export function SourceTrace({
           {hits.map((hit) => (
             <li
               key={hit.document_id}
-              className="rounded-lg border border-slate-200 bg-mist/45 p-2.5 text-xs"
+              className="rounded-lg border border-slate-200 bg-sand/45 p-2.5 text-xs"
             >
               <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
-                <code className="font-medium text-[11px] text-aubergine">{hit.document_id}</code>
+                <code className="font-medium text-[11px] text-navy">{hit.document_id}</code>
                 <div className="flex flex-wrap gap-1">
                   {hit.tags.map((tag) => (
                     <span
