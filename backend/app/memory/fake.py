@@ -54,6 +54,7 @@ class FakeMemoryStore:
         query: str,
         tags: list[str] | None = None,
         max_tokens: int = 2048,
+        budget: str = "mid",
     ) -> list[Hit]:
         if self.fail_recall:
             raise MemoryUnavailable("Simulated recall failure")

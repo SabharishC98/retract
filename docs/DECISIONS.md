@@ -1,14 +1,13 @@
 # Engineering Decisions
 
-## 1. `hindsight-client==0.4.0` & `groq==0.15.0` SDK Signature Differences
-In `hindsight-client==0.4.0`, the async methods on `Hindsight` have the following actual signatures:
-- `aretain(bank_id, content, timestamp=None, context=None, document_id=None, metadata=None, entities=None, tags=None) -> RetainResponse`
-- `arecall(bank_id, query, types=None, max_tokens=4096, budget='mid', tags=None, tags_match='any') -> list[RecallResult]`
-  - Unlike synchronous `recall()` (which returns `RecallResponse` with `.results`), `arecall()` returns `list[RecallResult]` directly.
-  - Strict tag matching is passed via `tags_match="all_strict"`.
-- `areflect(bank_id, query, budget='low', context=None, tags=None, tags_match='any') -> ReflectResponse`
-  - `include_facts` is not a parameter on `areflect()` in `0.4.0`; instead `ReflectResponse.based_on` carries the underlying fact sources when available.
-- `delete_document` is not a top-level method on `Hindsight` in `0.4.0`, so `HindsightMemoryStore.delete_document` calls `DELETE /v1/default/banks/{bank_id}/documents/{document_id}` via `httpx.AsyncClient` with retry/backoff.
+## 1. `hindsight-client==1.3.2` & `groq==0.15.0` SDK Signature Differences
+In `hindsight-client==1.3.2`, the async methods on `Hindsight` have the following signatures:
+- `aretain(bank_id, content, timestamp=None, context=None, document_id=None, metadata=None, entities=None, tags=None, ...) -> RetainResponse`
+- `arecall(bank_id, query, types=None, max_tokens=4096, budget='mid', tags=None, tags_match='any', ...) -> RecallResponse`
+  - Results are read from `resp.results`. Strict tag matching uses `tags_match="all_strict"`.
+- `areflect(bank_id, query, budget='low', context=None, tags=None, tags_match='any', include_facts=False, ...) -> ReflectResponse`
+  - We pass `include_facts=True` and read `resp.based_on.memories`, resolving any missing `document_id` via `recall` so sources never have empty IDs.
+- Document deletion uses the SDK `client.documents.delete_document(bank_id=..., document_id=...)`.
 
 In `groq==0.15.0`, `AsyncCompletions.create()` does not accept `reasoning_effort` as a top-level keyword argument, so `GroqLLMClient` passes `extra_body={"reasoning_effort": "low"}`.
 

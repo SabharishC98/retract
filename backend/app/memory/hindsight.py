@@ -1,5 +1,7 @@
 import asyncio
 from datetime import datetime
+import inspect
+import logging
 from typing import Any
 from hindsight_client import Hindsight
 import httpx
@@ -7,9 +9,11 @@ from app.config import get_settings
 from app.errors import MemoryUnavailable
 from app.memory.base import Hit, MemoryStore, Reflection
 
+logger = logging.getLogger(__name__)
+
 
 class HindsightMemoryStore:
-    """Production MemoryStore backed by Hindsight async SDK with 3 retries + backoff."""
+    """Production MemoryStore backed by Hindsight 1.3.2 async SDK with 3 retries + backoff."""
 
     def __init__(
         self,
@@ -26,7 +30,7 @@ class HindsightMemoryStore:
             api_key=self._api_key or None,
             timeout=30.0,
         )
-        self._http = httpx.AsyncClient(timeout=15.0)
+        self._http = httpx.AsyncClient(timeout=10.0)
 
     async def _with_retry(self, op_name: str, coro_factory):
         delays = [0.3, 0.8, 1.8]
@@ -67,8 +71,9 @@ class HindsightMemoryStore:
         query: str,
         tags: list[str] | None = None,
         max_tokens: int = 2048,
+        budget: str = "mid",
     ) -> list[Hit]:
-        results = await self._with_retry(
+        resp = await self._with_retry(
             "recall",
             lambda: self._client.arecall(
                 bank_id=self._bank_id,
@@ -76,16 +81,34 @@ class HindsightMemoryStore:
                 tags=tags,
                 tags_match="all_strict" if tags else "any",
                 max_tokens=max_tokens,
+                budget=budget,
             ),
         )
+        results = getattr(resp, "results", None)
+        if results is None and isinstance(resp, list):
+            results = resp
+
         hits: list[Hit] = []
+        approx_tokens = 0
         for item in results or []:
+            text = getattr(item, "text", "") or ""
+            doc_id = getattr(item, "document_id", None) or ""
+            approx_tokens += max(1, len(text.split()))
             hits.append(
                 Hit(
-                    text=getattr(item, "text", "") or "",
-                    document_id=getattr(item, "document_id", None) or getattr(item, "id", ""),
+                    text=text,
+                    document_id=doc_id,
                     tags=list(getattr(item, "tags", None) or []),
                 )
+            )
+
+        if max_tokens > 0 and approx_tokens >= int(max_tokens * 0.85):
+            logger.warning(
+                "Hindsight recall approached max_tokens cap (%d/%d approx words) for query=%r tags=%s",
+                approx_tokens,
+                max_tokens,
+                query[:80],
+                tags,
             )
         return hits
 
@@ -101,47 +124,71 @@ class HindsightMemoryStore:
                 query=query,
                 tags=tags,
                 tags_match="all_strict" if tags else "any",
+                include_facts=True,
             ),
         )
         text = getattr(resp, "text", "") or ""
         based_on: Any = getattr(resp, "based_on", None)
-        sources: list[Hit] = []
+        raw_memories: list[Any] = []
+        if based_on is not None:
+            memories_attr = getattr(based_on, "memories", None)
+            if memories_attr is not None:
+                raw_memories = list(memories_attr)
+            elif isinstance(based_on, dict) and "memories" in based_on:
+                raw_memories = list(based_on["memories"] or [])
 
-        if isinstance(based_on, dict):
-            for entries in based_on.values():
-                if isinstance(entries, list):
-                    for entry in entries:
-                        sources.append(self._fact_to_hit(entry))
-        elif isinstance(based_on, list):
-            for entry in based_on:
-                sources.append(self._fact_to_hit(entry))
+        sources: list[Hit] = []
+        seen_doc_ids: set[str] = set()
+        for entry in raw_memories:
+            hit = self._fact_to_hit(entry)
+            if not hit.document_id and hit.text:
+                resolved = await self._resolve_document_id(hit.text, tags=tags)
+                if resolved:
+                    hit.document_id = resolved
+            if not hit.document_id:
+                continue
+            if hit.document_id not in seen_doc_ids:
+                seen_doc_ids.add(hit.document_id)
+                sources.append(hit)
 
         return Reflection(text=text, sources=sources)
+
+    async def _resolve_document_id(self, fact_text: str, tags: list[str] | None) -> str:
+        try:
+            hits = await self.recall(query=fact_text, tags=tags, max_tokens=512, budget="low")
+            for h in hits:
+                if h.document_id and (fact_text in h.text or h.text in fact_text):
+                    return h.document_id
+            for h in hits:
+                if h.document_id:
+                    return h.document_id
+        except Exception:
+            pass
+        return ""
 
     @staticmethod
     def _fact_to_hit(entry: Any) -> Hit:
         if isinstance(entry, dict):
             return Hit(
                 text=str(entry.get("text") or ""),
-                document_id=str(entry.get("document_id") or entry.get("id") or ""),
+                document_id=str(entry.get("document_id") or ""),
                 tags=list(entry.get("tags") or []),
             )
         return Hit(
             text=str(getattr(entry, "text", "") or ""),
-            document_id=str(getattr(entry, "document_id", None) or getattr(entry, "id", "") or ""),
+            document_id=str(getattr(entry, "document_id", None) or ""),
             tags=list(getattr(entry, "tags", None) or []),
         )
 
     async def delete_document(self, document_id: str) -> None:
-        headers = {}
-        if self._api_key:
-            headers["Authorization"] = f"Bearer {self._api_key}"
-
         async def _do_delete():
-            url = f"{self._base_url}/v1/default/banks/{self._bank_id}/documents/{document_id}"
-            resp = await self._http.delete(url, headers=headers)
-            if resp.status_code not in (200, 204, 404):
-                resp.raise_for_status()
+            res = self._client.documents.delete_document(
+                bank_id=self._bank_id,
+                document_id=document_id,
+            )
+            if inspect.isawaitable(res):
+                return await res
+            return res
 
         await self._with_retry("delete_document", _do_delete)
 
