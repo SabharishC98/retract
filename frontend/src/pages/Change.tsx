@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { AlertCircle, Loader2, Play, PlusCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { BlastRadiusGraph } from "../components/BlastRadiusGraph";
 import { MemoryToggle } from "../components/MemoryToggle";
-import type { AnalyzeResponse, ChangeRecord, Policy } from "../types";
+import type { AnalyzeResponse, CaseListItem, ChangeRecord, Policy } from "../types";
 
 export function Change() {
   const [policies, setPolicies] = useState<Policy[]>([]);
@@ -13,6 +14,7 @@ export function Change() {
   const [effectiveAt, setEffectiveAt] = useState<string>(new Date().toISOString().slice(0, 16));
   const [useMemory, setUseMemory] = useState<boolean>(true);
   const [analyzeNote, setAnalyzeNote] = useState<AnalyzeResponse | null>(null);
+  const [featuredCases, setFeaturedCases] = useState<CaseListItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +27,12 @@ export function Change() {
       const activePol = pols.find((p) => p.active) || pols[0];
       setSelectedKey(activePol.key);
       setNewText(activePol.text);
+    }
+    const analyzed = chgs.find((c) => c.counts.total > 0) || chgs[0];
+    if (analyzed) {
+      api.listChangeCases(analyzed.id).then(setFeaturedCases).catch(() => setFeaturedCases([]));
+    } else {
+      setFeaturedCases([]);
     }
   }
 
@@ -114,6 +122,14 @@ export function Change() {
         <div className="rounded-lg border border-gold bg-gold/15 p-3 text-sm font-medium text-navy">
           {analyzeNote.message || `Analysis status: ${analyzeNote.status}`}
         </div>
+      )}
+
+      {(changes.find((c) => c.counts.total > 0) || changes[0]) && (
+        <BlastRadiusGraph
+          change={(changes.find((c) => c.counts.total > 0) || changes[0])!}
+          cases={featuredCases}
+          memoryEnabled={useMemory}
+        />
       )}
 
       <form
