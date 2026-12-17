@@ -296,11 +296,27 @@ async def test_live_hindsight_smoke():
     store = HindsightMemoryStore()
     assert await store.health() is True
     doc_id = "smoke:test:1"
+    dec_id = "smoke:decision:1"
     await store.retain(
         content="Smoke test promise: SAML SSO is included on Pro.",
         document_id=doc_id,
         tags=["kind:promise", "policy:sso-policy"],
     )
+    await store.retain(
+        content="Smoke test decision: Grandfather Pro SAML SSO for high-value Acme Corp.",
+        document_id=dec_id,
+        tags=["kind:decision", "policy:sso-policy"],
+    )
     hits = await store.recall(query="SAML SSO Pro", tags=["kind:promise", "policy:sso-policy"])
     assert any(h.document_id == doc_id for h in hits)
+
+    reflection = await store.reflect(
+        query="What should we do for Pro SAML SSO?",
+        tags=["kind:decision", "policy:sso-policy"],
+    )
+    assert reflection.text
+    assert len(reflection.sources) >= 1
+    assert all(s.document_id for s in reflection.sources)
+
     await store.delete_document(doc_id)
+    await store.delete_document(dec_id)

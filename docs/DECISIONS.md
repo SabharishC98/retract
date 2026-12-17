@@ -19,3 +19,8 @@ Candidate discovery in `services/impact.py` strictly uses `HindsightMemoryStore.
 
 ## 4. Demo Gate Keys
 `VITE_APP_KEY` is bundled into the frontend JavaScript and sent as `X-App-Key`. As noted in `.env.example`, this is a lightweight demo gate and not a substitute for user authentication.
+
+## 5. Live Hindsight Integration Verification
+Verified against live Hindsight (`hindsight-client==1.3.2`) via `HINDSIGHT_LIVE_TEST=1 pytest`:
+- `backend/tests/test_api.py::test_live_hindsight_smoke PASSED` (part of `28 passed in 29.97s`)
+- Exercised `health()`, `retain()` (`kind:promise` and `kind:decision`), `recall()` (`tags_match="all_strict"`), `reflect()` (`include_facts=True` returning non-empty `sources` with non-empty `document_id`s), and `delete_document()` via `DocumentsApi`.
