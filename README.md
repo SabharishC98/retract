@@ -57,10 +57,10 @@ Only recalled document IDs are hydrated from SQLite, and only live promises are 
 `backend/eval/dataset.json` currently contains **72 cases**. The live evaluation compares memory off, a local `all-MiniLM-L6-v2` cosine-search baseline (0.25 policy-key threshold; 0.35 broad-recall threshold), and Hindsight retrieval, with the same LLM judge applied to recalled cases. Run it from `backend/` with live Hindsight and Groq services:
 
 ```powershell
-python -m eval.run_eval --runs 3
+python -m eval.run_eval --runs 1
 ```
 
-The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions. A completed live run and results file were not available for this pass, so **no benchmark numbers are published here**. Do not infer evaluation results from tests, caches, or partial runs. If Groq quota prevents three runs, retry with `--runs 1`, label the report as a single run, and document that limitation.
+The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions. A completed live run and `results.json` are not yet available because `eval.run_eval --runs 1` was blocked by Groq's `openai/gpt-oss-120b` daily quota (`100 RPD` limit reached after 18 cached verdicts in `backend/eval/verdict_cache.json`). Re-run `python -m eval.run_eval --runs 1` once the Groq quota resets to resume and generate `results.json`.
 
 | Method | Retrieval recall | Precision | End-to-end recall | F1 | Latency |
 | --- | --- | --- | --- | --- | --- |
