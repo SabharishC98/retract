@@ -7,16 +7,16 @@ interface CaseCardProps {
 }
 
 const VERDICT_STYLES: Record<string, string> = {
-  affected: "bg-rose-50 text-rose-700 border-rose-200",
+  affected: "bg-rose-50 text-rose-800 border-rose-200",
   unsure: "bg-gold/20 text-navy border-gold/50",
-  unaffected: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  unaffected: "bg-emerald-50 text-emerald-800 border-emerald-200",
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  open: "bg-sand text-slate-700",
+  open: "bg-sand/70 text-slate-700",
   approved: "bg-navy/10 text-navy",
   rejected: "bg-slate-200 text-slate-500 line-through",
-  sent: "bg-emerald-100 text-emerald-800",
+  sent: "bg-emerald-100 text-emerald-900",
 };
 
 export function CaseCard({ item, selected, onSelect }: CaseCardProps) {
@@ -26,13 +26,13 @@ export function CaseCard({ item, selected, onSelect }: CaseCardProps) {
       onClick={onSelect}
       className={`w-full rounded-xl border p-3.5 text-left transition ${
         selected
-          ? "border-navy bg-white ring-2 ring-gold/60 shadow-sm"
-          : "border-slate-300 bg-white/85 hover:border-navy/50 hover:bg-white"
+          ? "border-navy border-l-4 bg-white ring-2 ring-gold/50 shadow-md"
+          : "border-slate-300/90 bg-white/85 hover:border-gold hover:bg-white hover:shadow-sm"
       }`}
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="font-semibold text-slate-900">{item.customer_name}</span>
-        <span className="rounded-md bg-gold/25 px-2 py-0.5 text-xs font-bold text-navy">
+        <span className="font-serif text-base font-semibold text-navy">{item.customer_name}</span>
+        <span className="tabular-nums rounded-md bg-gold/25 px-2 py-0.5 font-mono text-[11px] font-bold text-navy">
           Risk {item.risk_score.toFixed(1)}
         </span>
       </div>
@@ -43,11 +43,11 @@ export function CaseCard({ item, selected, onSelect }: CaseCardProps) {
         <span className={`rounded px-1.5 py-0.5 font-medium ${STATUS_STYLES[item.status] || ""}`}>
           {item.status}
         </span>
-        <span className="text-slate-600">
+        <span className="tabular-nums text-slate-600">
           {item.customer_plan} · ${item.deal_value.toLocaleString()}
         </span>
       </div>
-      <p className="line-clamp-2 text-xs text-slate-600">"{item.quote}"</p>
+      <p className="line-clamp-2 text-xs italic text-slate-600">"{item.quote}"</p>
     </button>
   );
 }

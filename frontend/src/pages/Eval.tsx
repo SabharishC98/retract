@@ -28,7 +28,7 @@ export function Eval() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-bold text-navy">Evaluation Benchmark</h2>
+        <h2 className="font-serif text-2xl font-bold text-navy">Evaluation Benchmark</h2>
         <p className="text-xs text-slate-600">
           Comparing Memory OFF, Plain Vector Search (sentence-transformers), and Hindsight using the same LLM judge.
         </p>

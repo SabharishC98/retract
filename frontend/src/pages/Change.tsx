@@ -101,7 +101,7 @@ export function Change() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-navy">Publish & Analyze Policy Change</h2>
+          <h2 className="font-serif text-2xl font-bold text-navy">Publish & Analyze Policy Change</h2>
           <p className="text-xs text-slate-600">
             Update an active policy version, then discover affected customer promises via Hindsight.
           </p>
