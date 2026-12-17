@@ -63,3 +63,10 @@ async def validation_exception_handler(_: Request, exc: RequestValidationError) 
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content={"error": {"code": "VALIDATION_ERROR", "message": str(exc.errors())}},
     )
+
+
+async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"error": {"code": "INTERNAL_ERROR", "message": str(exc)}},
+    )
