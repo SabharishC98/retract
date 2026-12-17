@@ -221,33 +221,39 @@ export function Cases() {
             ) : (
               detail && (
                 <>
-                  <div className="space-y-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-3 rounded-sm border border-gold/50 bg-[#fcfaf6] p-5 shadow-[3px_3px_0px_rgba(14,29,97,0.08)]">
+                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-gold/30 pb-3">
                       <div>
-                        <h3 className="text-base font-bold text-navy">
+                        <div className="font-mono text-[10px] uppercase tracking-widest text-gold">
+                          Exhibit // {detail.case.document_id}
+                        </div>
+                        <h3 className="font-serif text-2xl font-bold text-navy">
                           {detail.case.customer_name}
                         </h3>
-                        <p className="text-xs text-slate-600">
+                        <p className="tabular-nums font-mono text-xs text-slate-600">
                           {detail.case.customer_plan} · ${detail.case.deal_value.toLocaleString()}
                           {detail.case.renewal_date ? ` · Renews ${detail.case.renewal_date}` : ""}
                         </p>
                       </div>
-                      <span className="rounded-lg bg-gold/25 px-2.5 py-1 text-xs font-bold text-navy">
-                        Risk Score: {detail.case.risk_score.toFixed(1)} / 100
+                      <span className="tabular-nums rounded-sm border border-navy bg-navy px-3 py-1 font-mono text-xs font-bold text-gold">
+                        RISK {detail.case.risk_score.toFixed(1)} / 100
                       </span>
                     </div>
 
-                    <div className="rounded-lg border border-slate-200 bg-sand/45 p-3 text-xs">
-                      <div className="mb-1 flex items-center justify-between text-slate-500">
-                        <span>Source Promise ({detail.case.document_id})</span>
+                    <div className="relative rounded-sm border border-gold/40 bg-sand/35 p-4 text-xs">
+                      <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                        <span>Verbatim Agent Promise</span>
                         <span>{detail.case.conditional ? "Conditional" : "Unconditional"}</span>
                       </div>
-                      <p className="font-semibold text-slate-900">{detail.case.claim}</p>
-                      <blockquote className="mt-1.5 border-l-2 border-gold pl-2.5 italic text-slate-700">
+                      <blockquote className="border-l-4 border-gold pl-3 font-serif text-base italic text-navy">
                         "{detail.case.quote}"
                       </blockquote>
-                      <p className="mt-2 text-slate-700">
-                        <span className="font-semibold text-navy">Judge reason:</span>{" "}
+                      <p className="mt-2.5 text-slate-700">
+                        <span className="font-mono text-[11px] font-semibold uppercase text-navy">Claim:</span>{" "}
+                        {detail.case.claim}
+                      </p>
+                      <p className="mt-1 text-slate-700">
+                        <span className="font-mono text-[11px] font-semibold uppercase text-navy">Verdict Reason:</span>{" "}
                         {detail.case.reason}
                       </p>
                     </div>

@@ -267,20 +267,28 @@ export function Change() {
 
               {ch.error && <p className="text-xs text-rose-700">Error: {ch.error}</p>}
 
-              <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-sand/50 p-3 text-xs sm:grid-cols-3">
-                <div>
-                  <span className="text-slate-600">Customers Affected</span>
-                  <div className="text-base font-bold text-rose-700">{ch.counts.affected}</div>
+              <div className="grid grid-cols-1 gap-0 divide-y divide-gold/30 rounded-sm border border-gold/50 bg-[#fcfaf6] text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="p-3.5">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                    Customers Affected
+                  </span>
+                  <div className="tabular-nums mt-1 font-serif text-2xl font-bold text-rose-700">
+                    {ch.counts.affected}
+                  </div>
                 </div>
-                <div>
-                  <span className="text-slate-600">Total Deal Value at Risk</span>
-                  <div className="text-base font-bold text-navy">
+                <div className="p-3.5">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                    Deal Value at Risk
+                  </span>
+                  <div className="tabular-nums mt-1 font-serif text-2xl font-bold text-navy">
                     ${ch.counts.deal_value_at_risk.toLocaleString()}
                   </div>
                 </div>
-                <div>
-                  <span className="text-slate-600">Renewals Within 60 Days</span>
-                  <div className="text-base font-bold text-navy">
+                <div className="p-3.5">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                    Renewals &le; 60 Days
+                  </span>
+                  <div className="tabular-nums mt-1 font-serif text-2xl font-bold text-navy">
                     {ch.counts.renewals_within_60d}
                   </div>
                 </div>
