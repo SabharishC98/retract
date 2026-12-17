@@ -100,6 +100,7 @@ async def seed_all(db: Session, memory: MemoryStore) -> dict:
     # 1. Policies (4)
     policies_by_key: dict[str, Policy] = {}
     created_policies = 0
+    retain_jobs: list[tuple[str, str, list[str], str, datetime]] = []
     for key, text, eff in POLICY_DEFS:
         existing = db.scalar(select(Policy).where(Policy.key == key, Policy.version == 1))
         if not existing:
@@ -108,12 +109,14 @@ async def seed_all(db: Session, memory: MemoryStore) -> dict:
             db.flush()
             created_policies += 1
         policies_by_key[key] = existing
-        await memory.retain(
-            content=f"Policy {key} v1 (effective {eff.date().isoformat()}): {text}",
-            document_id=f"policy:{key}:v1",
-            tags=["kind:policy", f"policy:{key}"],
-            context=f"Policy {key} version 1",
-            timestamp=eff,
+        retain_jobs.append(
+            (
+                f"Policy {key} v1 (effective {eff.date().isoformat()}): {text}",
+                f"policy:{key}:v1",
+                ["kind:policy", f"policy:{key}"],
+                f"Policy {key} version 1",
+                eff,
+            )
         )
 
     # 2. Customers (20)
@@ -187,18 +190,34 @@ async def seed_all(db: Session, memory: MemoryStore) -> dict:
             db.flush()
             created_promises += 1
 
-            await memory.retain(
-                content=(
-                    f"Customer {customer.id} ({customer.name}, {customer.plan}) was promised "
-                    f"(policy {policy_key} v{pol.version}): {claim}. "
-                    f"Exact quote: \"{quote}\". Conditional: {conditional}."
-                ),
-                document_id=doc_id,
-                tags=["kind:promise", f"customer:{customer.id}", f"policy:{policy_key}"],
-                context=f"Seed conversation {conv_id}",
-                timestamp=m_agent.created_at,
+            retain_jobs.append(
+                (
+                    (
+                        f"Customer {customer.id} ({customer.name}, {customer.plan}) was promised "
+                        f"(policy {policy_key} v{pol.version}): {claim}. "
+                        f"Exact quote: \"{quote}\". Conditional: {conditional}."
+                    ),
+                    doc_id,
+                    ["kind:promise", f"customer:{customer.id}", f"policy:{policy_key}"],
+                    f"Seed conversation {conv_id}",
+                    m_agent.created_at,
+                )
             )
 
+    sem = asyncio.Semaphore(8)
+
+    async def _retain_one(job: tuple[str, str, list[str], str, datetime]) -> None:
+        content, doc_id, tags, context, ts = job
+        async with sem:
+            await memory.retain(
+                content=content,
+                document_id=doc_id,
+                tags=tags,
+                context=context,
+                timestamp=ts,
+            )
+
+    await asyncio.gather(*(_retain_one(j) for j in retain_jobs))
     db.commit()
     return {
         "customers_created": created_customers,

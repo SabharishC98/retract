@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date
 from typing import Literal
 from pydantic import BaseModel
@@ -33,10 +34,11 @@ async def find_candidates(
         f"customer commitments regarding {change.policy_key} {old_policy.text[:120]}",
     ]
     tags = ["kind:promise", f"policy:{change.policy_key}"]
+    results = await asyncio.gather(
+        *(memory.recall(query=q, tags=tags, max_tokens=2048) for q in queries)
+    )
     seen: dict[str, Hit] = {}
-
-    for q in queries:
-        hits = await memory.recall(query=q, tags=tags, max_tokens=2048)
+    for hits in results:
         for hit in hits:
             if hit.document_id not in seen:
                 seen[hit.document_id] = hit
@@ -115,40 +117,53 @@ async def analyze(
             max_value = 100000.0
         today = date.today()
 
-        for promise in promises:
+        # Fetch precedent hint once per policy change (avoids N redundant reflect calls)
+        shared_hint: str | None = None
+        if promises:
+            first_cust = db.get(Customer, promises[0].customer_id)
+            probe_case = Case(
+                change_id=change.id,
+                promise_id=promises[0].id,
+                verdict="affected",
+                reason="",
+                risk_score=0.0,
+                draft="",
+                status="open",
+            )
+            try:
+                sugg = await learning.suggest(
+                    memory, llm, probe_case, first_cust, promises[0], old_policy, new_policy
+                )
+                if sugg:
+                    shared_hint = f"Suggested action: {sugg.action}. {sugg.rationale}"
+            except Exception:
+                shared_hint = None
+
+        sem = asyncio.Semaphore(5)
+
+        async def _eval_promise(promise: Promise):
             customer = db.get(Customer, promise.customer_id)
             if not customer:
+                return None
+            async with sem:
+                verdict_res = await judge(llm, promise, old_policy, new_policy)
+                risk = ranking.score(customer, promise, today=today, max_value=max_value)
+                draft_text = ""
+                if verdict_res.verdict == "affected":
+                    draft_text = await drafts.draft(
+                        llm, customer, promise, old_policy, new_policy, hint=shared_hint
+                    )
+                return promise, verdict_res, risk, draft_text
+
+        evaluated = await asyncio.gather(*(_eval_promise(p) for p in promises))
+
+        for item in evaluated:
+            if item is None:
                 continue
-
-            verdict_res = await judge(llm, promise, old_policy, new_policy)
-            risk = ranking.score(customer, promise, today=today, max_value=max_value)
-
+            promise, verdict_res, risk, draft_text = item
             existing_case = db.scalar(
                 select(Case).where(Case.change_id == change.id, Case.promise_id == promise.id)
             )
-
-            draft_text = ""
-            if verdict_res.verdict == "affected":
-                temp_case = existing_case or Case(
-                    change_id=change.id,
-                    promise_id=promise.id,
-                    verdict=verdict_res.verdict,
-                    reason=verdict_res.reason,
-                    risk_score=risk,
-                    draft="",
-                    status="open",
-                )
-                hint = None
-                try:
-                    sugg = await learning.suggest(
-                        memory, llm, temp_case, customer, promise, old_policy, new_policy
-                    )
-                    if sugg:
-                        hint = f"Suggested action: {sugg.action}. {sugg.rationale}"
-                except Exception:
-                    hint = None
-                draft_text = await drafts.draft(llm, customer, promise, old_policy, new_policy, hint=hint)
-
             if existing_case:
                 existing_case.verdict = verdict_res.verdict
                 existing_case.reason = verdict_res.reason
@@ -157,16 +172,17 @@ async def analyze(
                     existing_case.draft = draft_text
                 existing_case.updated_at = utcnow()
             else:
-                new_case = Case(
-                    change_id=change.id,
-                    promise_id=promise.id,
-                    verdict=verdict_res.verdict,
-                    reason=verdict_res.reason,
-                    risk_score=risk,
-                    draft=draft_text,
-                    status="open",
+                db.add(
+                    Case(
+                        change_id=change.id,
+                        promise_id=promise.id,
+                        verdict=verdict_res.verdict,
+                        reason=verdict_res.reason,
+                        risk_score=risk,
+                        draft=draft_text,
+                        status="open",
+                    )
                 )
-                db.add(new_case)
 
         change.status = "done"
         change.error = None

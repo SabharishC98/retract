@@ -26,6 +26,7 @@ class HindsightMemoryStore:
             api_key=self._api_key or None,
             timeout=30.0,
         )
+        self._http = httpx.AsyncClient(timeout=15.0)
 
     async def _with_retry(self, op_name: str, coro_factory):
         delays = [0.3, 0.8, 1.8]
@@ -137,19 +138,17 @@ class HindsightMemoryStore:
             headers["Authorization"] = f"Bearer {self._api_key}"
 
         async def _do_delete():
-            async with httpx.AsyncClient(timeout=15.0) as http:
-                url = f"{self._base_url}/v1/default/banks/{self._bank_id}/documents/{document_id}"
-                resp = await http.delete(url, headers=headers)
-                if resp.status_code not in (200, 204, 404):
-                    resp.raise_for_status()
+            url = f"{self._base_url}/v1/default/banks/{self._bank_id}/documents/{document_id}"
+            resp = await self._http.delete(url, headers=headers)
+            if resp.status_code not in (200, 204, 404):
+                resp.raise_for_status()
 
         await self._with_retry("delete_document", _do_delete)
 
     async def health(self) -> bool:
         try:
-            async with httpx.AsyncClient(timeout=5.0) as http:
-                resp = await http.get(f"{self._base_url}/health")
-                return 200 <= resp.status_code < 300
+            resp = await self._http.get(f"{self._base_url}/health")
+            return 200 <= resp.status_code < 300
         except Exception:
             return False
 

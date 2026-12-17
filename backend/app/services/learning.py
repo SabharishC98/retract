@@ -13,6 +13,10 @@ class _SuggestionClassification(BaseModel):
     rationale: str
 
 
+_decision_epoch: int = 0
+_suggestion_cache: dict[tuple[int, int, str, int], SuggestionOut | None] = {}
+
+
 async def decide(
     db: Session,
     memory: MemoryStore,
@@ -68,6 +72,9 @@ async def decide(
         db.rollback()
         raise
 
+    global _decision_epoch
+    _decision_epoch += 1
+    _suggestion_cache.clear()
     db.commit()
     db.refresh(case)
     return case
@@ -83,6 +90,10 @@ async def suggest(
     new_policy: Policy | None = None,
 ) -> SuggestionOut | None:
     """Reflect over kind:decision to suggest grandfather|notify|offer with sources; None if no sources."""
+    cache_key = (id(memory), case.id or 0, case.verdict, _decision_epoch)
+    if cache_key in _suggestion_cache:
+        return _suggestion_cache[cache_key]
+
     policy_key = promise.policy_key if promise else ""
     plan = customer.plan if customer else "unknown"
     deal_value = customer.deal_value if customer else 0.0
@@ -97,6 +108,7 @@ async def suggest(
 
     reflection = await memory.reflect(query=query, tags=["kind:decision"])
     if not reflection.sources:
+        _suggestion_cache[cache_key] = None
         return None
 
     sources = [
@@ -117,8 +129,10 @@ async def suggest(
         f"Return JSON: {{\"action\": \"grandfather\"|\"notify\"|\"offer\", \"rationale\": str}}"
     )
     parsed = await llm.complete_json(sys_prompt, user_prompt, _SuggestionClassification)
-    return SuggestionOut(
+    result = SuggestionOut(
         action=parsed.action,
         rationale=parsed.rationale,
         sources=sources,
     )
+    _suggestion_cache[cache_key] = result
+    return result
