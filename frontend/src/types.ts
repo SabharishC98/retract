@@ -153,6 +153,7 @@ export interface EvalMethodMetrics {
   tp: number;
   fp: number;
   fn: number;
+  unsure?: number;
 }
 
 export interface LearningCurvePoint {

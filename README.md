@@ -18,7 +18,7 @@ When a SaaS policy changes (for example, moving SAML SSO from Pro to Enterprise)
 
 ## Setup
 
-Copy `.env.example` to `.env` and supply working Hindsight and Groq configuration (`HINDSIGHT_URL`, `HINDSIGHT_API_KEY`, `HINDSIGHT_BANK_ID`, `GROQ_API_KEY`, `ADMIN_KEY`, `APP_KEY`, `VITE_APP_KEY`). Do not commit secrets.
+Copy `.env.example` to `.env` and supply working Hindsight and Groq configuration (`HINDSIGHT_URL`, `HINDSIGHT_API_KEY`, `HINDSIGHT_BANK_ID`, `GROQ_API_KEY`, `ADMIN_KEY`, `APP_KEY`, `VITE_APP_KEY`). Do not commit secrets. On ephemeral hosting without a persistent disk (such as Render free tier), set `AUTO_SEED_DEMO=true` to safely initialize the synthetic demo dataset on startup only when the database is empty (never resets existing data).
 
 ### Docker Compose
 

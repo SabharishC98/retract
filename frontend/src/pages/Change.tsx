@@ -138,8 +138,11 @@ export function Change() {
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Policy Key</label>
+            <label htmlFor="change-policy-key" className="mb-1 block text-xs font-medium text-slate-600">
+              Policy Key
+            </label>
             <select
+              id="change-policy-key"
               value={selectedKey}
               onChange={(e) => {
                 const k = e.target.value;
@@ -157,8 +160,11 @@ export function Change() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Effective At</label>
+            <label htmlFor="change-effective-at" className="mb-1 block text-xs font-medium text-slate-600">
+              Effective At
+            </label>
             <input
+              id="change-effective-at"
               type="datetime-local"
               value={effectiveAt}
               onChange={(e) => setEffectiveAt(e.target.value)}
@@ -177,8 +183,11 @@ export function Change() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">New Policy Text</label>
+            <label htmlFor="change-new-text" className="mb-1 block text-xs font-medium text-slate-600">
+              New Policy Text
+            </label>
             <textarea
+              id="change-new-text"
               rows={4}
               value={newText}
               onChange={(e) => setNewText(e.target.value)}

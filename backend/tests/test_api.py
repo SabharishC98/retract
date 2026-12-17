@@ -409,3 +409,28 @@ def test_input_length_limits_and_rate_limiting(client, app_headers):
     assert limited.status_code == 429
     assert limited.json()["error"]["code"] == "RATE_LIMITED"
     clear_rate_limits()
+
+
+@pytest.mark.asyncio
+async def test_auto_seed_demo_only_seeds_when_empty(db_session, fake_memory, monkeypatch):
+    from types import SimpleNamespace
+    from app import main as app_main
+    from app.models import Customer
+
+    monkeypatch.setattr(app_main, "get_settings", lambda: SimpleNamespace(auto_seed_demo=True))
+    monkeypatch.setattr(app_main, "SessionLocal", lambda: db_session)
+    monkeypatch.setattr(app_main, "get_memory_store", lambda: fake_memory)
+    # Prevent _maybe_seed_demo from closing the shared test db_session
+    monkeypatch.setattr(db_session, "close", lambda: None)
+
+    # Pre-existing customer -> _maybe_seed_demo must NOT reset or add more customers
+    db_session.add(Customer(name="ExistingCo", plan="Pro", deal_value=10000.0))
+    db_session.commit()
+    await app_main._maybe_seed_demo()
+    assert db_session.query(Customer).count() == 1
+
+    # Empty DB -> _maybe_seed_demo populates synthetic demo customers
+    db_session.query(Customer).delete()
+    db_session.commit()
+    await app_main._maybe_seed_demo()
+    assert db_session.query(Customer).count() == 20

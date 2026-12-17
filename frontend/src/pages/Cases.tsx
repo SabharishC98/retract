@@ -111,11 +111,11 @@ export function Cases() {
       if (e.key === "ArrowDown" || e.key === "j") {
         e.preventDefault();
         const next = filteredCases[Math.min(filteredCases.length - 1, idx + 1)];
-        if (next) handleSelectCase(next.id);
+        if (next) void handleSelectCase(next.id);
       } else if (e.key === "ArrowUp" || e.key === "k") {
         e.preventDefault();
         const prev = filteredCases[Math.max(0, idx - 1)];
-        if (prev) handleSelectCase(prev.id);
+        if (prev) void handleSelectCase(prev.id);
       }
     }
     window.addEventListener("keydown", onKey);

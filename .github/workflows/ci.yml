@@ -20,9 +20,9 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Install backend dependencies
-        run: pip install -r requirements.txt
+        run: pip install --only-binary :all: -r requirements.txt
       - name: Run pytest
-        run: pytest -v
+        run: python -m pytest -v
 
   frontend-build:
     runs-on: ubuntu-latest
@@ -37,6 +37,6 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Typecheck and build
         run: npm run build

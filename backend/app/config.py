@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     cors_origins: str = Field(default="http://localhost:5173,http://localhost:3000")
     database_url: str = Field(default="sqlite:///./retract.db")
+    auto_seed_demo: bool = Field(default=False)
 
     def validate_production_keys(self) -> None:
         if self.app_env.lower() == "production":

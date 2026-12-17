@@ -27,6 +27,22 @@ export class ApiError extends Error {
   }
 }
 
+function buildApiUrl(path: string): string {
+  if (!path.startsWith("/") || path.includes("..") || path.startsWith("//")) {
+    throw new ApiError("INVALID_PATH", "Invalid API path", 400);
+  }
+  const base = API_URL.replace(/\/+$/, "");
+  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost";
+  const url = new URL(`${base}${path}`, origin);
+  if (base.startsWith("http://") || base.startsWith("https://")) {
+    const baseUrl = new URL(base);
+    if (url.origin !== baseUrl.origin) {
+      throw new ApiError("INVALID_URL", "Disallowed request origin", 400);
+    }
+  }
+  return url.toString();
+}
+
 async function request<T>(path: string, init: RequestInit = {}, skipAuth = false): Promise<T> {
   const headers = new Headers(init.headers);
   if (!headers.has("Content-Type") && init.body) {
@@ -36,7 +52,7 @@ async function request<T>(path: string, init: RequestInit = {}, skipAuth = false
     headers.set("X-App-Key", APP_KEY);
   }
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(buildApiUrl(path), {
     ...init,
     headers,
   });

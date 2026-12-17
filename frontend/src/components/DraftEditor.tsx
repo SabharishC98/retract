@@ -46,9 +46,13 @@ export function DraftEditor({
             type="button"
             disabled={!draftText.trim()}
             onClick={() => {
-              navigator.clipboard.writeText(draftText);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
+              void navigator.clipboard
+                .writeText(draftText)
+                .then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                })
+                .catch(() => {});
             }}
             className="inline-flex items-center gap-1 rounded-sm border border-gold/50 bg-white px-2 py-0.5 font-mono text-[10px] uppercase text-navy hover:border-navy disabled:opacity-40"
           >

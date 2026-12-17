@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,7 +7,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import Response
 from app.config import get_settings
-from app.db import init_db
+from app.db import SessionLocal, init_db
 from app.errors import (
     AppError,
     app_error_handler,
@@ -14,7 +15,11 @@ from app.errors import (
     unhandled_exception_handler,
     validation_exception_handler,
 )
+from app.memory.hindsight import get_memory_store
+from app.models import Customer
 from app.routers import admin, cases, changes, chat, customers, health, memory, policies
+
+logger = logging.getLogger(__name__)
 
 
 class UnhandledExceptionMiddleware(BaseHTTPMiddleware):
@@ -27,10 +32,29 @@ class UnhandledExceptionMiddleware(BaseHTTPMiddleware):
             return await unhandled_exception_handler(request, exc)
 
 
+async def _maybe_seed_demo() -> None:
+    """Explicitly opt-in, idempotent demo initialization when DB is empty; never resets existing data."""
+    if not get_settings().auto_seed_demo:
+        return
+    from scripts.seed import seed_all
+
+    db = SessionLocal()
+    try:
+        if db.query(Customer.id).first() is not None:
+            return
+        await seed_all(db, get_memory_store())
+        logger.info("AUTO_SEED_DEMO initialized empty database with synthetic demo dataset.")
+    except Exception as exc:
+        logger.warning("AUTO_SEED_DEMO skipped/failed on startup: %s", exc)
+    finally:
+        db.close()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     get_settings().validate_production_keys()
     init_db()
+    await _maybe_seed_demo()
     yield
 
 
