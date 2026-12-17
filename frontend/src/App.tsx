@@ -25,13 +25,16 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-slate-950 text-slate-100">
-        <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
+      <div className="min-h-screen bg-mist text-slate-800">
+        <header className="border-b border-slate-300 bg-white/90 backdrop-blur">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3">
             <div className="flex items-center gap-6">
-              <span className="text-lg font-bold tracking-tight text-white">
-                Retract
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="inline-block h-3 w-3 rounded-full bg-marigold ring-2 ring-aubergine" />
+                <span className="text-lg font-bold tracking-tight text-aubergine">
+                  Retract
+                </span>
+              </div>
               <nav className="flex flex-wrap gap-1">
                 {NAV_ITEMS.map((item) => (
                   <NavLink
@@ -41,8 +44,8 @@ export function App() {
                     className={({ isActive }) =>
                       `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                         isActive
-                          ? "bg-indigo-600 text-white"
-                          : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                          ? "bg-aubergine text-white shadow-sm"
+                          : "text-slate-700 hover:bg-mist hover:text-aubergine"
                       }`
                     }
                   >
@@ -52,30 +55,30 @@ export function App() {
               </nav>
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-2 text-xs font-medium">
               <span
-                className={`rounded-full px-2 py-0.5 ${
+                className={`rounded-full border px-2.5 py-0.5 ${
                   health?.db === "ok"
-                    ? "bg-emerald-500/15 text-emerald-300"
-                    : "bg-slate-800 text-slate-400"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                    : "border-slate-300 bg-mist text-slate-600"
                 }`}
               >
                 DB: {health?.db ?? "..."}
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 ${
+                className={`rounded-full border px-2.5 py-0.5 ${
                   health?.hindsight === "ok"
-                    ? "bg-emerald-500/15 text-emerald-300"
-                    : "bg-amber-500/15 text-amber-300"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                    : "border-marigold/60 bg-marigold/15 text-aubergine"
                 }`}
               >
                 Hindsight: {health?.hindsight ?? "..."}
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 ${
+                className={`rounded-full border px-2.5 py-0.5 ${
                   health?.llm === "ok"
-                    ? "bg-emerald-500/15 text-emerald-300"
-                    : "bg-amber-500/15 text-amber-300"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                    : "border-marigold/60 bg-marigold/15 text-aubergine"
                 }`}
               >
                 LLM: {health?.llm ?? "..."}

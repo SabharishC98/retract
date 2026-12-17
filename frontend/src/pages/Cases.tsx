@@ -141,9 +141,9 @@ export function Cases() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="text-xs font-medium text-slate-400">
+          <label className="text-xs font-medium text-slate-600">
             Change
             <select
               value={changeId ?? ""}
@@ -152,7 +152,7 @@ export function Cases() {
                 setChangeId(v);
                 setSearchParams({ change: String(v) });
               }}
-              className="ml-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100"
+              className="ml-2 rounded-lg border border-slate-300 bg-mist/40 px-3 py-1.5 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
             >
               {changes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -164,7 +164,7 @@ export function Cases() {
           <select
             value={verdictFilter}
             onChange={(e) => setVerdictFilter(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200"
+            className="rounded-lg border border-slate-300 bg-mist/40 px-2.5 py-1.5 text-xs text-slate-800 focus:border-aubergine focus:outline-none"
           >
             <option value="">All verdicts</option>
             <option value="affected">affected</option>
@@ -174,7 +174,7 @@ export function Cases() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200"
+            className="rounded-lg border border-slate-300 bg-mist/40 px-2.5 py-1.5 text-xs text-slate-800 focus:border-aubergine focus:outline-none"
           >
             <option value="">All statuses</option>
             <option value="open">open</option>
@@ -183,21 +183,21 @@ export function Cases() {
             <option value="sent">sent</option>
           </select>
         </div>
-        <span className="text-xs text-slate-400">{cases.length} cases (ranked by risk)</span>
+        <span className="text-xs font-medium text-slate-600">{cases.length} cases (ranked by risk)</span>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-300">
+        <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-12 text-sm text-slate-400">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading cases...
+        <div className="flex items-center gap-2 py-12 text-sm text-slate-600">
+          <Loader2 className="h-4 w-4 animate-spin text-aubergine" /> Loading cases...
         </div>
       ) : cases.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
+        <div className="rounded-xl border border-slate-300 bg-white p-8 text-center text-sm text-slate-600 shadow-sm">
           No cases found for this change. Publish and analyze a policy change first.
         </div>
       ) : (
@@ -215,104 +215,106 @@ export function Cases() {
 
           <div ref={detailRef} className="space-y-4 md:col-span-2">
             {loadingDetail ? (
-              <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-sm text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading case details & precedent reflection...
+              <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white p-6 text-sm text-slate-600 shadow-sm">
+                <Loader2 className="h-4 w-4 animate-spin text-aubergine" /> Loading case details & precedent reflection...
               </div>
-            ) : detail && (
-              <>
-                <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-base font-semibold text-slate-100">
-                        {detail.case.customer_name}
-                      </h3>
-                      <p className="text-xs text-slate-400">
-                        {detail.case.customer_plan} · ${detail.case.deal_value.toLocaleString()}
-                        {detail.case.renewal_date ? ` · Renews ${detail.case.renewal_date}` : ""}
-                      </p>
-                    </div>
-                    <span className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300">
-                      Risk Score: {detail.case.risk_score.toFixed(1)} / 100
-                    </span>
-                  </div>
-
-                  <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs">
-                    <div className="mb-1 flex items-center justify-between text-slate-400">
-                      <span>Source Promise ({detail.case.document_id})</span>
-                      <span>{detail.case.conditional ? "Conditional" : "Unconditional"}</span>
-                    </div>
-                    <p className="font-medium text-slate-200">{detail.case.claim}</p>
-                    <blockquote className="mt-1.5 border-l-2 border-indigo-500 pl-2.5 italic text-slate-300">
-                      "{detail.case.quote}"
-                    </blockquote>
-                    <p className="mt-2 text-slate-400">
-                      <span className="font-semibold text-slate-300">Judge reason:</span>{" "}
-                      {detail.case.reason}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 md:grid-cols-2">
-                  <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                    <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      Round 1 · Cold Start (No Precedents)
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      Before human decisions are retained, Hindsight Reflect returns{" "}
-                      <span className="text-slate-200">no suggestion</span>. Drafts stay neutral.
-                    </p>
-                  </div>
-                  <div
-                    className={`rounded-lg border p-3 ${
-                      detail.suggestion
-                        ? "border-indigo-500/40 bg-indigo-500/10"
-                        : "border-slate-800 bg-slate-950/60"
-                    }`}
-                  >
-                    <div className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-200">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Round 2 · Learned Suggestion
-                      </span>
-                      {detail.suggestion &&
-                        (detail.case.status === "open" || detail.case.status === "approved") && (
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={handleApplySuggestion}
-                            className="rounded bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold normal-case text-white hover:bg-indigo-500 disabled:opacity-40"
-                          >
-                            Apply Suggestion to Draft
-                          </button>
-                        )}
-                    </div>
-                    {detail.suggestion ? (
-                      <div className="space-y-2">
-                        <div className="text-xs font-semibold text-indigo-200">
-                          {detail.suggestion.action.toUpperCase()} (pending human approval)
-                        </div>
-                        <p className="text-xs text-slate-200">{detail.suggestion.rationale}</p>
-                        <SourceTrace
-                          hits={detail.suggestion.sources}
-                          title="Cited Past Decisions (Hindsight Reflect)"
-                        />
+            ) : (
+              detail && (
+                <>
+                  <div className="space-y-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-bold text-aubergine">
+                          {detail.case.customer_name}
+                        </h3>
+                        <p className="text-xs text-slate-600">
+                          {detail.case.customer_plan} · ${detail.case.deal_value.toLocaleString()}
+                          {detail.case.renewal_date ? ` · Renews ${detail.case.renewal_date}` : ""}
+                        </p>
                       </div>
-                    ) : (
-                      <p className="text-xs text-slate-500">
-                        No past decisions retained yet. Approve or reject cases to teach Hindsight for the next change.
-                      </p>
-                    )}
-                  </div>
-                </div>
+                      <span className="rounded-lg bg-marigold/25 px-2.5 py-1 text-xs font-bold text-aubergine">
+                        Risk Score: {detail.case.risk_score.toFixed(1)} / 100
+                      </span>
+                    </div>
 
-                <DraftEditor
-                  item={detail.case}
-                  saving={saving}
-                  onSaveDraft={handleSaveDraft}
-                  onDecide={handleDecide}
-                  onSend={handleSend}
-                />
-              </>
+                    <div className="rounded-lg border border-slate-200 bg-mist/45 p-3 text-xs">
+                      <div className="mb-1 flex items-center justify-between text-slate-500">
+                        <span>Source Promise ({detail.case.document_id})</span>
+                        <span>{detail.case.conditional ? "Conditional" : "Unconditional"}</span>
+                      </div>
+                      <p className="font-semibold text-slate-900">{detail.case.claim}</p>
+                      <blockquote className="mt-1.5 border-l-2 border-marigold pl-2.5 italic text-slate-700">
+                        "{detail.case.quote}"
+                      </blockquote>
+                      <p className="mt-2 text-slate-700">
+                        <span className="font-semibold text-aubergine">Judge reason:</span>{" "}
+                        {detail.case.reason}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm md:grid-cols-2">
+                    <div className="rounded-lg border border-slate-200 bg-mist/45 p-3">
+                      <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                        Round 1 · Cold Start (No Precedents)
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        Before human decisions are retained, Hindsight Reflect returns{" "}
+                        <span className="font-medium text-slate-900">no suggestion</span>. Drafts stay neutral.
+                      </p>
+                    </div>
+                    <div
+                      className={`rounded-lg border p-3 ${
+                        detail.suggestion
+                          ? "border-marigold bg-marigold/15"
+                          : "border-slate-200 bg-mist/45"
+                      }`}
+                    >
+                      <div className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-aubergine">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Sparkles className="h-3.5 w-3.5 text-marigold" />
+                          Round 2 · Learned Suggestion
+                        </span>
+                        {detail.suggestion &&
+                          (detail.case.status === "open" || detail.case.status === "approved") && (
+                            <button
+                              type="button"
+                              disabled={saving}
+                              onClick={handleApplySuggestion}
+                              className="rounded bg-aubergine px-2.5 py-1 text-[11px] font-semibold normal-case text-white hover:bg-aubergine/90 disabled:opacity-40"
+                            >
+                              Apply Suggestion to Draft
+                            </button>
+                          )}
+                      </div>
+                      {detail.suggestion ? (
+                        <div className="space-y-2">
+                          <div className="text-xs font-bold text-aubergine">
+                            {detail.suggestion.action.toUpperCase()} (pending human approval)
+                          </div>
+                          <p className="text-xs text-slate-800">{detail.suggestion.rationale}</p>
+                          <SourceTrace
+                            hits={detail.suggestion.sources}
+                            title="Cited Past Decisions (Hindsight Reflect)"
+                          />
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-600">
+                          No past decisions retained yet. Approve or reject cases to teach Hindsight for the next change.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <DraftEditor
+                    item={detail.case}
+                    saving={saving}
+                    onSaveDraft={handleSaveDraft}
+                    onDecide={handleDecide}
+                    onSend={handleSend}
+                  />
+                </>
+              )
             )}
           </div>
         </div>

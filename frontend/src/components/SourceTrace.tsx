@@ -12,8 +12,8 @@ export function SourceTrace({
   emptyText = "No recalled sources.",
 }: SourceTraceProps) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+    <div className="rounded-xl border border-slate-300 bg-white p-3.5 shadow-sm">
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-aubergine">
         {title} ({hits.length})
       </h4>
       {hits.length === 0 ? (
@@ -23,22 +23,22 @@ export function SourceTrace({
           {hits.map((hit) => (
             <li
               key={hit.document_id}
-              className="rounded border border-slate-800 bg-slate-950/70 p-2 text-xs"
+              className="rounded-lg border border-slate-200 bg-mist/45 p-2.5 text-xs"
             >
               <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
-                <code className="text-[11px] text-indigo-300">{hit.document_id}</code>
+                <code className="font-medium text-[11px] text-aubergine">{hit.document_id}</code>
                 <div className="flex flex-wrap gap-1">
                   {hit.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300"
+                      className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-700 border border-slate-200"
                     >
                       {tag}
                     </span>
                   ))}
                 </div>
               </div>
-              <p className="text-slate-300">{hit.text}</p>
+              <p className="text-slate-700">{hit.text}</p>
             </li>
           ))}
         </ul>

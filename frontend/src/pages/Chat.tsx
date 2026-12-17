@@ -113,22 +113,22 @@ export function Chat() {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 py-12 text-sm text-slate-400">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading customers...
+      <div className="flex items-center gap-2 py-12 text-sm text-slate-600">
+        <Loader2 className="h-4 w-4 animate-spin text-aubergine" /> Loading customers...
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="text-xs font-medium text-slate-400">
+          <label className="text-xs font-medium text-slate-600">
             Customer
             <select
               value={selectedId ?? ""}
               onChange={(e) => setSelectedId(Number(e.target.value))}
-              className="ml-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100"
+              className="ml-2 rounded-lg border border-slate-300 bg-mist/40 px-3 py-1.5 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
             >
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -137,13 +137,13 @@ export function Chat() {
               ))}
             </select>
           </label>
-          <label className="text-xs font-medium text-slate-400">
+          <label className="text-xs font-medium text-slate-600">
             Conversation ID
             <input
               type="text"
               value={conversationId}
               onChange={(e) => setConversationId(e.target.value)}
-              className="ml-2 w-36 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              className="ml-2 w-36 rounded-lg border border-slate-300 bg-mist/40 px-2.5 py-1.5 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
             />
           </label>
         </div>
@@ -151,18 +151,18 @@ export function Chat() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-300">
+        <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800">
           {error}
         </div>
       )}
 
       {customers.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
+        <div className="rounded-xl border border-slate-300 bg-white p-8 text-center text-sm text-slate-600 shadow-sm">
           No customers yet. Run the seed script or create a customer via the API.
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/60 lg:col-span-2">
+          <div className="flex flex-col rounded-xl border border-slate-300 bg-white shadow-sm lg:col-span-2">
             <div className="flex-1 space-y-3 overflow-y-auto p-4" style={{ maxHeight: "520px" }}>
               {!timeline || timeline.messages.length === 0 ? (
                 <p className="py-8 text-center text-sm text-slate-500">
@@ -179,11 +179,11 @@ export function Chat() {
                     <div
                       className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm ${
                         m.role === "customer"
-                          ? "bg-indigo-600 text-white"
-                          : "border border-slate-800 bg-slate-950 text-slate-100"
+                          ? "bg-aubergine text-white shadow-sm"
+                          : "border border-slate-200 bg-mist/55 text-slate-900"
                       }`}
                     >
-                      <div className="mb-1 flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider opacity-70">
+                      <div className="mb-1 flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider opacity-75">
                         <span>
                           {m.role} · {m.conversation_id}
                         </span>
@@ -191,7 +191,7 @@ export function Chat() {
                           <button
                             type="button"
                             onClick={() => handleRetryCapture(m.id)}
-                            className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold normal-case text-amber-300 hover:bg-amber-500/30"
+                            className="rounded bg-marigold px-1.5 py-0.5 text-[10px] font-bold normal-case text-aubergine hover:bg-marigold/90"
                           >
                             Capture pending · Retry
                           </button>
@@ -204,20 +204,20 @@ export function Chat() {
               )}
             </div>
 
-            <form onSubmit={handleSend} className="flex gap-2 border-t border-slate-800 p-3">
+            <form onSubmit={handleSend} className="flex gap-2 border-t border-slate-200 p-3">
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask a support question (e.g., Does Pro include SAML SSO?)"
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                className="flex-1 rounded-lg border border-slate-300 bg-mist/35 px-3 py-2 text-sm text-slate-900 focus:border-aubergine focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={sending || !input.trim()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-aubergine px-4 py-2 text-sm font-semibold text-white hover:bg-aubergine/90 disabled:opacity-40"
               >
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {sending ? <Loader2 className="h-4 w-4 animate-spin text-marigold" /> : <Send className="h-4 w-4 text-marigold" />}
                 Send
               </button>
             </form>
@@ -235,23 +235,23 @@ export function Chat() {
             />
 
             {compareOffReply && (
-              <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 text-xs">
-                <h4 className="mb-1 font-semibold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-marigold/60 bg-marigold/15 p-3.5 text-xs shadow-sm">
+                <h4 className="mb-1 font-semibold uppercase tracking-wider text-aubergine">
                   Memory OFF Comparison (0 recalled facts)
                 </h4>
-                <p className="whitespace-pre-wrap text-slate-300">{compareOffReply}</p>
+                <p className="whitespace-pre-wrap text-slate-800">{compareOffReply}</p>
               </div>
             )}
 
             {lastPromises.length > 0 && (
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
-                <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 shadow-sm">
+                <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-800">
                   Newly Captured Promises ({lastPromises.length})
                 </h4>
-                <ul className="space-y-1.5 text-xs text-slate-200">
+                <ul className="space-y-1.5 text-xs text-slate-800">
                   {lastPromises.map((p) => (
-                    <li key={p.id} className="rounded bg-slate-950/60 p-2">
-                      <div className="font-medium text-emerald-300">
+                    <li key={p.id} className="rounded border border-emerald-200 bg-white p-2">
+                      <div className="font-semibold text-emerald-800">
                         {p.policy_key} v{p.policy_version}
                       </div>
                       <div>{p.claim}</div>

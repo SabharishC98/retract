@@ -7,16 +7,16 @@ interface CaseCardProps {
 }
 
 const VERDICT_STYLES: Record<string, string> = {
-  affected: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  unsure: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  unaffected: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  affected: "bg-rose-50 text-rose-700 border-rose-200",
+  unsure: "bg-marigold/20 text-aubergine border-marigold/50",
+  unaffected: "bg-emerald-50 text-emerald-700 border-emerald-200",
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  open: "bg-slate-800 text-slate-300",
-  approved: "bg-indigo-500/20 text-indigo-300",
-  rejected: "bg-slate-800 text-slate-500 line-through",
-  sent: "bg-emerald-500/20 text-emerald-300",
+  open: "bg-mist text-slate-700",
+  approved: "bg-aubergine/10 text-aubergine",
+  rejected: "bg-slate-200 text-slate-500 line-through",
+  sent: "bg-emerald-100 text-emerald-800",
 };
 
 export function CaseCard({ item, selected, onSelect }: CaseCardProps) {
@@ -26,13 +26,13 @@ export function CaseCard({ item, selected, onSelect }: CaseCardProps) {
       onClick={onSelect}
       className={`w-full rounded-xl border p-3.5 text-left transition ${
         selected
-          ? "border-indigo-500 bg-indigo-950/30 shadow-sm"
-          : "border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900"
+          ? "border-aubergine bg-white ring-2 ring-marigold/60 shadow-sm"
+          : "border-slate-300 bg-white/85 hover:border-aubergine/50 hover:bg-white"
       }`}
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="font-semibold text-slate-100">{item.customer_name}</span>
-        <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-semibold text-amber-300">
+        <span className="font-semibold text-slate-900">{item.customer_name}</span>
+        <span className="rounded-md bg-marigold/25 px-2 py-0.5 text-xs font-bold text-aubergine">
           Risk {item.risk_score.toFixed(1)}
         </span>
       </div>
@@ -43,11 +43,11 @@ export function CaseCard({ item, selected, onSelect }: CaseCardProps) {
         <span className={`rounded px-1.5 py-0.5 font-medium ${STATUS_STYLES[item.status] || ""}`}>
           {item.status}
         </span>
-        <span className="text-slate-400">
+        <span className="text-slate-600">
           {item.customer_plan} · ${item.deal_value.toLocaleString()}
         </span>
       </div>
-      <p className="line-clamp-2 text-xs text-slate-400">"{item.quote}"</p>
+      <p className="line-clamp-2 text-xs text-slate-600">"{item.quote}"</p>
     </button>
   );
 }
