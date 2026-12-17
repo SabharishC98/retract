@@ -53,6 +53,7 @@ class PromiseOut(BaseModel):
     quote: str
     conditional: bool
     status: Literal["live", "superseded", "corrected"] = "live"
+    superseded_by: int | None = None
     document_id: str
     created_at: datetime
 

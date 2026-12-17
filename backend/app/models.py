@@ -59,6 +59,7 @@ class Promise(Base):
     quote: Mapped[str] = mapped_column(Text, nullable=False)
     conditional: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="live", nullable=False)  # live | superseded | corrected
+    superseded_by: Mapped[int | None] = mapped_column(ForeignKey("promises.id"), nullable=True)
     document_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 

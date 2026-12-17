@@ -97,3 +97,86 @@ async def test_store_promise_rolls_back_on_retain_failure(db_session, fake_memor
 
     rows = db_session.scalars(select(Promise)).all()
     assert rows == []
+
+
+@pytest.mark.asyncio
+async def test_store_promise_never_supersedes_within_same_message(db_session, fake_memory, fake_llm):
+    cust = Customer(name="SameMsg", plan="Pro", deal_value=30000.0)
+    pol = Policy(
+        key="sso-policy",
+        version=1,
+        text="SSO on Pro.",
+        effective_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        active=True,
+    )
+    db_session.add_all([cust, pol])
+    db_session.commit()
+
+    msg = Message(
+        customer_id=cust.id,
+        conversation_id="c-same",
+        role="agent",
+        text="SAML SSO is included on Pro, and Okta SCIM is also enabled on Pro.",
+    )
+    db_session.add(msg)
+    db_session.commit()
+
+    item1 = ExtractedItem(policy_key="sso-policy", claim="SAML SSO included", quote="SAML SSO is included on Pro", conditional=False)
+    item2 = ExtractedItem(policy_key="sso-policy", claim="Okta SCIM enabled", quote="Okta SCIM is also enabled on Pro.", conditional=False)
+
+    p1 = await store_promise(db_session, fake_memory, msg, pol, item1, 1, llm=fake_llm)
+    p2 = await store_promise(db_session, fake_memory, msg, pol, item2, 2, llm=fake_llm)
+
+    db_session.refresh(p1)
+    db_session.refresh(p2)
+    assert p1.status == "live"
+    assert p2.status == "live"
+    assert p1.superseded_by is None
+
+
+@pytest.mark.asyncio
+async def test_store_promise_supersedes_only_when_llm_confirms_and_records_superseded_by(db_session, fake_memory, fake_llm):
+    cust = Customer(name="TwoMsgs", plan="Pro", deal_value=40000.0)
+    pol = Policy(
+        key="sso-policy",
+        version=1,
+        text="SSO on Pro.",
+        effective_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        active=True,
+    )
+    db_session.add_all([cust, pol])
+    db_session.commit()
+
+    m1 = Message(customer_id=cust.id, conversation_id="c-1", role="agent", text="SSO is included on Pro.")
+    m2 = Message(customer_id=cust.id, conversation_id="c-2", role="agent", text="SSO requires annual Pro.")
+    m3 = Message(customer_id=cust.id, conversation_id="c-3", role="agent", text="SSO supports SAML 2.0.")
+    db_session.add_all([m1, m2, m3])
+    db_session.commit()
+
+    p1 = await store_promise(
+        db_session, fake_memory, m1, pol,
+        ExtractedItem(policy_key="sso-policy", claim="SSO included on Pro", quote="SSO is included on Pro.", conditional=False),
+        1, llm=fake_llm,
+    )
+
+    # When LLM says "unsure", keep both live
+    fake_llm.next_json = {"replaces": "unsure", "reason": "Ambiguous"}
+    p2 = await store_promise(
+        db_session, fake_memory, m2, pol,
+        ExtractedItem(policy_key="sso-policy", claim="SSO requires annual Pro", quote="SSO requires annual Pro.", conditional=True),
+        1, llm=fake_llm,
+    )
+    db_session.refresh(p1)
+    assert p1.status == "live"
+    assert p1.superseded_by is None
+
+    # When LLM says "yes", supersede that specific earlier claim and record superseded_by
+    fake_llm.next_json = {"replaces": "yes", "reason": "New claim replaces old claim"}
+    p3 = await store_promise(
+        db_session, fake_memory, m3, pol,
+        ExtractedItem(policy_key="sso-policy", claim="SSO supports SAML 2.0", quote="SSO supports SAML 2.0.", conditional=False),
+        1, llm=fake_llm,
+    )
+    db_session.refresh(p1)
+    assert p1.status == "superseded"
+    assert p1.superseded_by == p3.id

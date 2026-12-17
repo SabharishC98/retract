@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,6 +17,11 @@ class ExtractedItem(BaseModel):
 
 class ExtractionResult(BaseModel):
     promises: list[ExtractedItem] = Field(default_factory=list)
+
+
+class _SupersedeCheck(BaseModel):
+    replaces: Literal["yes", "no", "unsure"]
+    reason: str
 
 
 async def capture(
@@ -52,8 +58,10 @@ async def store_promise(
     policy: Policy,
     item: ExtractedItem,
     index: int,
+    llm: LLMClient | None = None,
 ) -> Promise:
-    """Write Promise to SQL, supersede prior live promises on same customer+policy, and retain in Hindsight; roll back on retain failure."""
+    """Write Promise to SQL, selectively supersede earlier live promises if LLM confirms replacement, and retain in Hindsight."""
+    same_msg_prefix = f"promise:{message.conversation_id}:{message.id}:"
     prior_live = list(
         db.scalars(
             select(Promise).where(
@@ -63,8 +71,6 @@ async def store_promise(
             )
         ).all()
     )
-    for old_p in prior_live:
-        old_p.status = "superseded"
 
     document_id = f"promise:{message.conversation_id}:{message.id}:{index}"
     promise = Promise(
@@ -80,6 +86,28 @@ async def store_promise(
     )
     db.add(promise)
     db.flush()
+
+    if llm is not None:
+        sys_prompt = (
+            "You compare an earlier customer promise claim with a newer promise claim on the same policy. "
+            "Return replaces='yes' ONLY if the new claim directly replaces or retracts the earlier claim. "
+            "Return 'no' if they are distinct/additive, and 'unsure' if ambiguous."
+        )
+        for old_p in prior_live:
+            if old_p.document_id.startswith(same_msg_prefix):
+                continue
+            try:
+                chk = await llm.complete_json(
+                    sys_prompt,
+                    f"Earlier claim: {old_p.claim}\nNew claim: {item.claim}",
+                    _SupersedeCheck,
+                )
+                if chk.replaces == "yes":
+                    old_p.status = "superseded"
+                    old_p.superseded_by = promise.id
+            except Exception:
+                # When unsure or check fails, keep both live
+                continue
 
     tags = [
         "kind:promise",

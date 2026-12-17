@@ -88,7 +88,7 @@ async def reply(
             policy = policy_by_key.get(item.policy_key)
             if policy is None:
                 continue
-            promise = await store_promise(db, memory, agent_msg, policy, item, idx)
+            promise = await store_promise(db, memory, agent_msg, policy, item, idx, llm=llm)
             promises.append(promise)
     except Exception:
         # Chat resilience: never lose the reply shown to a customer; mark capture_pending for retry.
@@ -130,7 +130,7 @@ async def retry_capture(
         if existing:
             promises.append(existing)
             continue
-        promise = await store_promise(db, memory, msg, policy, item, idx)
+        promise = await store_promise(db, memory, msg, policy, item, idx, llm=llm)
         promises.append(promise)
 
     msg.capture_pending = False

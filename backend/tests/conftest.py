@@ -72,6 +72,8 @@ class FakeLLMClient:
             return model_cls.model_validate(
                 {"action": "grandfather", "rationale": "Consistent with prior approved grandfathering decisions."}
             )
+        if name == "_SupersedeCheck":
+            return model_cls.model_validate({"replaces": "no", "reason": "Distinct claim"})
         return model_cls.model_validate_json(json.dumps({}))
 
     async def health(self) -> bool:
