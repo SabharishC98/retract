@@ -87,3 +87,79 @@ async def test_decide_retains_and_suggest_reflects(db_session, fake_memory, fake
     assert sugg.action == "grandfather"
     assert len(sugg.sources) >= 1
     assert sugg.sources[0].document_id == f"decision:{case1.id}"
+
+
+@pytest.mark.asyncio
+async def test_high_and_low_value_customers_get_distinct_suggestions_and_invalidation(db_session, fake_memory):
+    class ValueAwareLLM:
+        _model = "fake-value-aware"
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def complete_json(self, system: str, user: str, model_cls):
+            self.calls += 1
+            if "150,000" in user:
+                return model_cls.model_validate(
+                    {"action": "grandfather", "rationale": "High ARR customer warrants grandfathering."}
+                )
+            return model_cls.model_validate(
+                {"action": "notify", "rationale": "Low ARR customer receives standard notice."}
+            )
+
+    high_cust = Customer(name="HighARR", plan="Pro", deal_value=150000.0)
+    low_cust = Customer(name="LowARR", plan="Pro", deal_value=5000.0)
+    db_session.add_all([high_cust, low_cust])
+    db_session.commit()
+
+    p_high = Promise(
+        customer_id=high_cust.id,
+        conversation_id="conv-h",
+        policy_key="sso-policy",
+        policy_version=1,
+        claim="SAML SSO included on Pro",
+        quote="SAML SSO included on Pro",
+        conditional=False,
+        document_id="promise:conv-h:1:1",
+    )
+    p_low = Promise(
+        customer_id=low_cust.id,
+        conversation_id="conv-l",
+        policy_key="sso-policy",
+        policy_version=1,
+        claim="SAML SSO included on Pro",
+        quote="SAML SSO included on Pro",
+        conditional=False,
+        document_id="promise:conv-l:2:1",
+    )
+    db_session.add_all([p_high, p_low])
+    ch = Change(policy_key="sso-policy", old_version=1, new_version=2, status="done")
+    db_session.add(ch)
+    db_session.commit()
+
+    c_high = Case(change_id=ch.id, promise_id=p_high.id, verdict="affected", reason="Conflict", risk_score=90.0, draft="Draft", status="open")
+    c_low = Case(change_id=ch.id, promise_id=p_low.id, verdict="affected", reason="Conflict", risk_score=30.0, draft="Draft", status="open")
+    db_session.add_all([c_high, c_low])
+    db_session.commit()
+
+    await fake_memory.retain(
+        content="Decision: grandfather high-ARR Pro SSO promises; notify low-ARR accounts.",
+        document_id="decision:999",
+        tags=["kind:decision", "policy:sso-policy"],
+    )
+
+    llm = ValueAwareLLM()
+    learning.invalidate_cache()
+    s_high = await learning.suggest(fake_memory, llm, c_high, high_cust, p_high)
+    s_low = await learning.suggest(fake_memory, llm, c_low, low_cust, p_low)
+
+    assert s_high is not None and s_high.action == "grandfather"
+    assert s_low is not None and s_low.action == "notify"
+    assert llm.calls == 2
+
+    # Same inputs hit cache; invalidation forces recompute
+    await learning.suggest(fake_memory, llm, c_high, high_cust, p_high)
+    assert llm.calls == 2
+    learning.invalidate_cache()
+    await learning.suggest(fake_memory, llm, c_high, high_cust, p_high)
+    assert llm.calls == 3

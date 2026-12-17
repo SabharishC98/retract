@@ -94,3 +94,129 @@ async def test_draft_generation(db_session, fake_llm):
     )
     text = await drafts.draft(fake_llm, cust, p, old_p, new_p)
     assert "SSO" in text
+
+
+@pytest.mark.asyncio
+async def test_editing_or_applying_suggestion_invalidates_approval(db_session, fake_memory, fake_llm):
+    from app.services import learning
+
+    cust = Customer(name="ApproveCorp", plan="Pro", deal_value=60000.0)
+    db_session.add(cust)
+    db_session.commit()
+
+    old_p = Policy(
+        key="sso-policy",
+        version=1,
+        text="SSO on Pro",
+        effective_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        active=False,
+    )
+    new_p = Policy(
+        key="sso-policy",
+        version=2,
+        text="SSO on Enterprise only",
+        effective_at=datetime(2026, 12, 31, tzinfo=timezone.utc),
+        active=True,
+    )
+    p = Promise(
+        customer_id=cust.id,
+        conversation_id="c-app",
+        policy_key="sso-policy",
+        policy_version=1,
+        claim="SSO included on Pro",
+        quote="SSO included on Pro",
+        conditional=False,
+        status="live",
+        document_id="promise:c-app:1:1",
+    )
+    ch = Change(policy_key="sso-policy", old_version=1, new_version=2, status="done")
+    db_session.add_all([old_p, new_p, p, ch])
+    db_session.commit()
+
+    c = Case(
+        change_id=ch.id,
+        promise_id=p.id,
+        verdict="affected",
+        reason="Conflict",
+        risk_score=70.0,
+        draft="Initial draft",
+        status="open",
+    )
+    db_session.add(c)
+    db_session.commit()
+
+    await fake_memory.retain(
+        content="Past decision: grandfather Pro SSO.",
+        document_id="decision:0",
+        tags=["kind:decision", "policy:sso-policy"],
+    )
+
+    await learning.decide(db_session, fake_memory, c.id, "approve", "Looks good", "Lead")
+    assert c.status == "approved"
+
+    # Editing an approved draft invalidates approval
+    updated = drafts.update_draft(db_session, c.id, "Edited draft text")
+    assert updated.status == "open"
+    assert updated.decided_by is None
+    assert updated.decision_reason is None
+
+    # Re-approve then apply suggestion -> also invalidates approval
+    await learning.decide(db_session, fake_memory, c.id, "approve", "Approved again", "Lead")
+    assert c.status == "approved"
+    applied = await drafts.apply_suggestion(db_session, fake_memory, fake_llm, c.id)
+    assert applied.status == "open"
+    assert applied.decided_by is None
+    assert applied.decision_reason is None
+
+
+@pytest.mark.asyncio
+async def test_rejects_approving_or_sending_empty_unaffected_or_stale(db_session, fake_memory):
+    from app.services import learning
+
+    cust = Customer(name="GuardCorp", plan="Enterprise", deal_value=40000.0)
+    db_session.add(cust)
+    db_session.commit()
+
+    p = Promise(
+        customer_id=cust.id,
+        conversation_id="c-g",
+        policy_key="sso-policy",
+        policy_version=1,
+        claim="SSO included",
+        quote="SSO included",
+        conditional=False,
+        status="live",
+        document_id="promise:c-g:1:1",
+    )
+    ch = Change(policy_key="sso-policy", old_version=1, new_version=2, status="done")
+    db_session.add_all([p, ch])
+    db_session.commit()
+
+    empty_case = Case(
+        change_id=ch.id,
+        promise_id=p.id,
+        verdict="affected",
+        reason="Conflict",
+        risk_score=50.0,
+        draft="   ",
+        status="open",
+    )
+    db_session.add(empty_case)
+    db_session.commit()
+
+    with pytest.raises(ConflictError):
+        await learning.decide(db_session, fake_memory, empty_case.id, "approve", "Approve empty", "Lead")
+
+    empty_case.verdict = "unaffected"
+    empty_case.draft = "Non-empty"
+    db_session.commit()
+    with pytest.raises(ConflictError):
+        await learning.decide(db_session, fake_memory, empty_case.id, "approve", "Approve unaffected", "Lead")
+
+    # Even if somehow marked approved with a superseded promise, send must reject
+    empty_case.verdict = "affected"
+    empty_case.status = "approved"
+    p.status = "superseded"
+    db_session.commit()
+    with pytest.raises(ConflictError):
+        await drafts.send(db_session, fake_memory, empty_case.id)

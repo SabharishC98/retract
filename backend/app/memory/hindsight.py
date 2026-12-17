@@ -43,8 +43,10 @@ class HindsightMemoryStore:
                 if attempt < len(delays):
                     await asyncio.sleep(delays[attempt])
                     continue
-                raise MemoryUnavailable(f"Hindsight {op_name} failed after retries: {exc}") from exc
-        raise MemoryUnavailable(f"Hindsight {op_name} failed: {last_exc}")
+                logger.warning("Hindsight %s failed after retries: %s", op_name, exc)
+                raise MemoryUnavailable(f"Hindsight {op_name} is temporarily unavailable.") from exc
+        logger.warning("Hindsight %s failed: %s", op_name, last_exc)
+        raise MemoryUnavailable(f"Hindsight {op_name} is temporarily unavailable.")
 
     async def retain(
         self,

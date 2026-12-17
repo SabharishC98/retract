@@ -14,7 +14,14 @@ class _SuggestionClassification(BaseModel):
 
 
 _decision_epoch: int = 0
-_suggestion_cache: dict[tuple[int, str, str, str, int], SuggestionOut | None] = {}
+_suggestion_cache: dict[tuple, SuggestionOut | None] = {}
+
+
+def invalidate_cache() -> None:
+    """Invalidate cached learning suggestions when decisions or memory change."""
+    global _decision_epoch
+    _decision_epoch += 1
+    _suggestion_cache.clear()
 
 
 async def decide(
@@ -31,6 +38,11 @@ async def decide(
         raise NotFoundError(f"Case {case_id} not found")
     if case.status != "open":
         raise ConflictError(f"Cannot decide case {case_id} from status '{case.status}'")
+    if action == "approve":
+        if not (case.draft or "").strip():
+            raise ConflictError(f"Cannot approve case {case_id} with an empty draft")
+        if case.verdict == "unaffected":
+            raise ConflictError(f"Cannot approve remediation for unaffected case {case_id}")
 
     promise = db.get(Promise, case.promise_id)
     customer = db.get(Customer, promise.customer_id) if promise else None
@@ -72,9 +84,7 @@ async def decide(
         db.rollback()
         raise
 
-    global _decision_epoch
-    _decision_epoch += 1
-    _suggestion_cache.clear()
+    invalidate_cache()
     db.commit()
     db.refresh(case)
     return case
@@ -94,8 +104,24 @@ async def suggest(
     plan = customer.plan if customer else "unknown"
     deal_value = customer.deal_value if customer else 0.0
     claim = promise.claim if promise else ""
+    old_v = old_policy.version if old_policy else 0
+    new_v = new_policy.version if new_policy else 0
+    bank_id = getattr(memory, "_bank_id", "")
+    model_name = getattr(llm, "_model", type(llm).__name__)
 
-    cache_key = (id(memory), policy_key, plan, case.verdict, _decision_epoch)
+    cache_key = (
+        id(memory),
+        bank_id,
+        policy_key,
+        plan,
+        round(float(deal_value), 2),
+        claim,
+        old_v,
+        new_v,
+        case.verdict,
+        model_name,
+        _decision_epoch,
+    )
     if cache_key in _suggestion_cache:
         return _suggestion_cache[cache_key]
 

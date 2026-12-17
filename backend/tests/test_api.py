@@ -320,3 +320,92 @@ async def test_live_hindsight_smoke():
 
     await store.delete_document(doc_id)
     await store.delete_document(dec_id)
+
+
+def test_concurrent_analyze_returns_409(client, app_headers, db_session):
+    from app.models import Change
+
+    client.post(
+        "/api/policies",
+        headers=app_headers,
+        json={"key": "sso-policy", "text": "v1 SSO on Pro", "effective_at": "2026-01-01T00:00:00Z"},
+    )
+    ch_resp = client.post(
+        "/api/policies/sso-policy/changes",
+        headers=app_headers,
+        json={"new_text": "v2 Enterprise only", "effective_at": "2026-02-01T00:00:00Z"},
+    )
+    change_id = ch_resp.json()["id"]
+    ch = db_session.get(Change, change_id)
+    ch.status = "running"
+    db_session.commit()
+
+    resp = client.post(f"/api/changes/{change_id}/analyze", headers=app_headers, json={"use_memory": True})
+    assert resp.status_code == 409
+    assert resp.json()["error"]["code"] == "CONFLICT"
+
+
+def test_admin_reset_deletes_correction_docs_and_clears_cache(client, app_headers, admin_headers, db_session, fake_memory):
+    from datetime import datetime
+    from app.models import Case, Change, Customer, Policy, Promise
+    from app.services import learning
+
+    cust = Customer(name="ResetCorp", plan="Pro", deal_value=50000.0)
+    db_session.add(cust)
+    db_session.commit()
+
+    pol1 = Policy(key="sso-policy", version=1, text="v1", effective_at=datetime.fromisoformat("2026-01-01T00:00:00+00:00"), active=False)
+    pol2 = Policy(key="sso-policy", version=2, text="v2", effective_at=datetime.fromisoformat("2026-02-01T00:00:00+00:00"), active=True)
+    p = Promise(
+        customer_id=cust.id,
+        conversation_id="c-rst",
+        policy_key="sso-policy",
+        policy_version=1,
+        claim="SSO included",
+        quote="SSO included",
+        status="live",
+        document_id="promise:c-rst:1:1",
+    )
+    ch = Change(policy_key="sso-policy", old_version=1, new_version=2, status="done")
+    db_session.add_all([pol1, pol2, p, ch])
+    db_session.commit()
+
+    c = Case(change_id=ch.id, promise_id=p.id, verdict="affected", reason="Conflict", risk_score=50.0, draft="Draft", status="open")
+    db_session.add(c)
+    db_session.commit()
+
+    client.post(
+        f"/api/cases/{c.id}/decision",
+        headers=app_headers,
+        json={"action": "approve", "reason": "Approve", "actor": "Lead"},
+    )
+    send_resp = client.post(f"/api/cases/{c.id}/send", headers=app_headers)
+    assert send_resp.status_code == 200
+    assert f"correction:{c.id}" in fake_memory._docs
+
+    before_epoch = learning._decision_epoch
+    rst = client.post("/api/admin/reset", headers=admin_headers)
+    assert rst.status_code == 200
+    assert f"correction:{c.id}" not in fake_memory._docs
+    assert learning._decision_epoch == before_epoch + 1
+
+
+def test_input_length_limits_and_rate_limiting(client, app_headers):
+    from app.deps import clear_rate_limits
+
+    clear_rate_limits()
+    too_long = client.post(
+        "/api/chat",
+        headers=app_headers,
+        json={"customer_id": 1, "conversation_id": "c-len", "text": "x" * 4001, "use_memory": False},
+    )
+    assert too_long.status_code == 422
+
+    for _ in range(30):
+        ok = client.get("/api/memory/search", headers=app_headers, params={"q": "SSO"})
+        assert ok.status_code == 200
+
+    limited = client.get("/api/memory/search", headers=app_headers, params={"q": "SSO"})
+    assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "RATE_LIMITED"
+    clear_rate_limits()

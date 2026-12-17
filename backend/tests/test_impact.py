@@ -268,3 +268,59 @@ async def test_find_candidates_second_pass_recalls_neighbouring_policy(db_sessio
     res = await impact.analyze(db_session, fake_memory, fake_llm, change.id, use_memory=True)
     assert res["candidates"] == 1
 
+
+@pytest.mark.asyncio
+async def test_reanalyze_preserves_reviewed_cases(db_session, fake_memory, fake_llm):
+    from app.services import learning
+
+    cust = Customer(name="ReviewedCorp", plan="Pro", deal_value=75000.0)
+    db_session.add(cust)
+    db_session.commit()
+
+    await policy_service.create_policy(
+        db_session,
+        fake_memory,
+        "sso-policy",
+        "SAML SSO is included on Pro and Enterprise.",
+        datetime(2026, 1, 1, tzinfo=timezone.utc),
+    )
+    p = Promise(
+        customer_id=cust.id,
+        conversation_id="conv-rev",
+        policy_key="sso-policy",
+        policy_version=1,
+        claim="SAML SSO is included on Pro",
+        quote="SAML SSO is included on Pro",
+        status="live",
+        document_id="promise:conv-rev:1:1",
+    )
+    db_session.add(p)
+    db_session.commit()
+    await fake_memory.retain(
+        content="Customer ReviewedCorp Pro SAML SSO is included on Pro",
+        document_id=p.document_id,
+        tags=["kind:promise", f"customer:{cust.id}", "policy:sso-policy"],
+    )
+
+    change = await policy_service.publish_change(
+        db_session,
+        fake_memory,
+        "sso-policy",
+        "SAML SSO is now Enterprise only.",
+        datetime(2026, 12, 1, tzinfo=timezone.utc),
+    )
+    await impact.analyze(db_session, fake_memory, fake_llm, change.id, use_memory=True)
+    case = db_session.scalar(select(Case).where(Case.change_id == change.id))
+    assert case is not None
+    original_draft = case.draft
+
+    await learning.decide(db_session, fake_memory, case.id, "approve", "Confirmed", "Director")
+
+    # Re-run analyze -> must not overwrite approved status, decision metadata, or draft
+    await impact.analyze(db_session, fake_memory, fake_llm, change.id, use_memory=True)
+    db_session.refresh(case)
+    assert case.status == "approved"
+    assert case.decided_by == "Director"
+    assert case.decision_reason == "Confirmed"
+    assert case.draft == original_draft
+

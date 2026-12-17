@@ -2,8 +2,8 @@ from datetime import date, timedelta
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
-from app.deps import get_db, get_llm, get_memory, require_app_key
-from app.errors import NotFoundError
+from app.deps import get_db, get_llm, get_memory, rate_limit, require_app_key
+from app.errors import ConflictError, NotFoundError
 from app.llm.client import LLMClient
 from app.memory.base import MemoryStore
 from app.models import Case, Change, Customer, Policy, Promise
@@ -92,7 +92,12 @@ async def _run_analyze_task(
             pass
 
 
-@router.post("/{change_id}/analyze", response_model=AnalyzeResponse, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/{change_id}/analyze",
+    response_model=AnalyzeResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(rate_limit("analyze", max_requests=10, window_seconds=60))],
+)
 async def analyze_change(
     change_id: int,
     payload: AnalyzeRequest,
@@ -108,6 +113,9 @@ async def analyze_change(
     if not payload.use_memory:
         res = await impact_service.analyze(db, memory, llm, change_id, use_memory=False)
         return AnalyzeResponse(**res)
+
+    if change.status == "running":
+        raise ConflictError(f"Impact analysis is already running for change {change_id}")
 
     change.status = "running"
     change.error = None

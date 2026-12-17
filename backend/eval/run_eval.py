@@ -9,11 +9,11 @@ import time
 from app.config import get_settings
 from app.errors import LLMError
 from app.llm.client import GroqLLMClient, LLMClient
-from app.llm.prompts import JUDGE
+from app.llm.prompts import JUDGE, SUBJECT_MATCH
 from app.memory.hindsight import HindsightMemoryStore
 from app.models import Case, Customer, Promise
 from app.services import learning
-from app.services.impact import VerdictResult
+from app.services.impact import PolicySubjectMatch, VerdictResult
 from eval.baselines import EvalDoc, PlainVectorRetriever, retrieve_hindsight, retrieve_memory_off
 
 EVAL_BANK_ID = "retract-eval"
@@ -57,24 +57,133 @@ def _compute_metrics(tp: int, fp: int, fn: int) -> tuple[float, float, float]:
     return round(precision, 4), round(recall, 4), round(f1, 4)
 
 
-def _judge_prompt(item: dict) -> str:
+def _judge_prompt_for_change(item: dict, changed_pk: str, old_policy: str, new_policy: str) -> str:
+    """Build judge prompt using only product-visible promise data + the changed policy."""
+    filed_pk = item.get("filed_policy_key", changed_pk)
     return (
         f"Customer Plan: {item['customer_plan']}\n"
         f"Promise Date: {item['promise_date']}\n"
-        f"Policy Key: {item['policy_key']}\n"
-        f"Policy Version at Promise Time: {item['old_policy']}\n"
-        f"New Policy: {item['new_policy']}\n\n"
+        f"Policy Key: {filed_pk}\n"
+        f"Policy Version at Promise Time: {old_policy}\n"
+        f"New Policy: {new_policy}\n\n"
         f"Promise Claim: {item['promise_text']}\n"
         f"Promise Exact Quote: \"{item['quote']}\"\n"
         f"Conditional: {item['conditional']}\n"
     )
 
 
-async def _judge_item(llm: LLMClient, item: dict) -> str:
-    """Use live Groq LLM judge with only what the product would know (no label leakage)."""
-    user_prompt = _judge_prompt(item)
-    res = await llm.complete_json(JUDGE, user_prompt, VerdictResult)
-    return res.verdict
+def _subject_match_prompt(item: dict, changed_pk: str, old_policy: str, new_policy: str) -> str:
+    return (
+        f"Changed Policy Key: {changed_pk}\n"
+        f"Old Policy: {old_policy}\n"
+        f"New Policy: {new_policy}\n"
+        f"Promise Claim: {item['promise_text']}\n"
+        f"Promise Quote: {item['quote']}\n"
+    )
+
+
+async def _evaluate_method_pairs(
+    dataset: list[dict],
+    policies_seen: dict[str, tuple[str, str]],
+    recalled_by_policy: dict[str, set[str]],
+    llm: LLMClient,
+    verdict_cache: dict[str, str],
+    run_index: int,
+    num_runs: int,
+    judge_sem: asyncio.Semaphore | None = None,
+) -> dict:
+    """Evaluate all recalled (promise, changed_policy) pairs using production subject-match + judge."""
+    by_doc = {f"eval:{it['id']}": it for it in dataset}
+    model = getattr(llm, "_model", get_settings().groq_model)
+    sem = judge_sem or asyncio.Semaphore(5)
+
+    async def _cached_json(system: str, user: str, model_cls):
+        key = _verdict_cache_key(model, system, user, run_index=run_index, num_runs=num_runs)
+        if key in verdict_cache:
+            return model_cls.model_validate_json(verdict_cache[key])
+        async with sem:
+            res = await llm.complete_json(system, user, model_cls)
+        verdict_cache[key] = res.model_dump_json()
+        _save_verdict_cache(verdict_cache)
+        return res
+
+    # Evaluate every recalled (doc_id, changed_pk) pair without leaking ground-truth item['policy_key']
+    pair_tasks = []
+    for changed_pk, (old_p, new_p) in policies_seen.items():
+        for doc_id in recalled_by_policy.get(changed_pk, set()):
+            item = by_doc.get(doc_id)
+            if not item:
+                continue
+            pair_tasks.append((item, changed_pk, old_p, new_p))
+
+    async def _eval_pair(item: dict, changed_pk: str, old_p: str, new_p: str) -> tuple[str, str, str]:
+        filed_pk = item.get("filed_policy_key", item["policy_key"])
+        if filed_pk != changed_pk:
+            subj = await _cached_json(
+                SUBJECT_MATCH,
+                _subject_match_prompt(item, changed_pk, old_p, new_p),
+                PolicySubjectMatch,
+            )
+            if not subj.relevant:
+                return f"eval:{item['id']}", changed_pk, "skipped"
+        vres = await _cached_json(
+            JUDGE,
+            _judge_prompt_for_change(item, changed_pk, old_p, new_p),
+            VerdictResult,
+        )
+        return f"eval:{item['id']}", changed_pk, vres.verdict
+
+    pair_results = await asyncio.gather(*(_eval_pair(*t) for t in pair_tasks))
+
+    # Map predictions back to (doc_id, changed_pk)
+    pred_map: dict[tuple[str, str], str] = {(doc_id, pk): v for doc_id, pk, v in pair_results}
+
+    tp = fp = fn = unsure_count = 0
+    expected_positives = 0
+    recalled_positives = 0
+
+    for item in dataset:
+        doc_id = f"eval:{item['id']}"
+        target_pk = item["policy_key"]
+        exp_aff = bool(item["expected_affected"])
+        was_recalled = doc_id in recalled_by_policy.get(target_pk, set())
+        if exp_aff:
+            expected_positives += 1
+            if was_recalled:
+                recalled_positives += 1
+
+        target_verdict = pred_map.get((doc_id, target_pk), "unaffected")
+        if target_verdict == "unsure":
+            unsure_count += 1
+        pred_aff = target_verdict == "affected"
+        if pred_aff and exp_aff:
+            tp += 1
+        elif pred_aff and not exp_aff:
+            fp += 1
+        elif not pred_aff and exp_aff:
+            fn += 1
+
+    # Any cross-policy false positive where an unrelated change marked an item affected
+    for (doc_id, changed_pk), verdict in pred_map.items():
+        item = by_doc[doc_id]
+        if changed_pk != item["policy_key"]:
+            if verdict == "unsure":
+                unsure_count += 1
+            elif verdict == "affected":
+                fp += 1
+
+    precision, recall, f1 = _compute_metrics(tp, fp, fn)
+    retrieval_recall = round(recalled_positives / expected_positives, 4) if expected_positives else 0.0
+    return {
+        "retrieval_recall": retrieval_recall,
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "unsure": unsure_count,
+    }
 
 
 async def _recreate_eval_bank(store: HindsightMemoryStore) -> None:
@@ -148,61 +257,37 @@ async def _run_single_pass(
             if method_name == "memory_off":
                 hits = await retrieve_memory_off()
             elif method_name == "plain_vector_search":
-                hits = vector_retriever.search(old_p, policy_key=pk, threshold=0.25)
+                hits = vector_retriever.search(
+                    old_p,
+                    policy_key=pk,
+                    threshold=0.25,
+                    extra_queries=[
+                        new_p,
+                        f"Pro plan promises about {pk}: {old_p[:120]}",
+                        f"Enterprise plan promises about {pk}: {old_p[:120]}",
+                    ],
+                )
             else:
                 hits = await retrieve_hindsight(store, pk, old_p, new_p)
             recalled_by_policy[pk] = {h.document_id for h in hits}
 
-        async def _eval_item(item: dict) -> tuple[bool, bool, bool]:
-            doc_id = f"eval:{item['id']}"
-            was_recalled = doc_id in recalled_by_policy[item["policy_key"]]
-            predicted_affected = False
-            if was_recalled:
-                model = getattr(llm, "_model", get_settings().groq_model)
-                cache_key = _verdict_cache_key(
-                    model, JUDGE, _judge_prompt(item), run_index=run_index, num_runs=num_runs
-                )
-                verdict = verdict_cache.get(cache_key)
-                if verdict is None:
-                    async with judge_sem:
-                        verdict = await _judge_item(llm, item)
-                    verdict_cache[cache_key] = verdict
-                    _save_verdict_cache(verdict_cache)
-                predicted_affected = verdict in ("affected", "unsure")
-            return was_recalled, predicted_affected, bool(item["expected_affected"])
-
-        outcomes = await asyncio.gather(*(_eval_item(it) for it in dataset))
+        metrics = await _evaluate_method_pairs(
+            dataset=dataset,
+            policies_seen=policies_seen,
+            recalled_by_policy=recalled_by_policy,
+            llm=llm,
+            verdict_cache=verdict_cache,
+            run_index=run_index,
+            num_runs=num_runs,
+            judge_sem=judge_sem,
+        )
         total_elapsed_ms = (time.perf_counter() - t_start) * 1000.0
-
-        tp = fp = fn = 0
-        expected_positives = 0
-        recalled_positives = 0
-        for was_recalled, pred_aff, exp_aff in outcomes:
-            if exp_aff:
-                expected_positives += 1
-                if was_recalled:
-                    recalled_positives += 1
-            if pred_aff and exp_aff:
-                tp += 1
-            elif pred_aff and not exp_aff:
-                fp += 1
-            elif not pred_aff and exp_aff:
-                fn += 1
-
-        precision, recall, f1 = _compute_metrics(tp, fp, fn)
-        retrieval_recall = round(recalled_positives / expected_positives, 4) if expected_positives else 0.0
         avg_lat = round(total_elapsed_ms / len(dataset), 2)
         methods_summary[method_name] = {
             "method": method_name,
             "run": run_index,
-            "retrieval_recall": retrieval_recall,
-            "precision": precision,
-            "recall": recall,
-            "f1": f1,
+            **metrics,
             "avg_latency_ms": avg_lat,
-            "tp": tp,
-            "fp": fp,
-            "fn": fn,
         }
 
     return methods_summary
@@ -238,10 +323,10 @@ async def _run_learning_eval(store: HindsightMemoryStore, llm: LLMClient) -> lis
             retained_count = target_n
             await _wait_until_indexed(store, retained_count)
 
-        # Reset learning cache for clean measurement at this decision count
-        learning._suggestion_cache.clear()
         correct = 0
         for idx, h in enumerate(held_out, start=1):
+            # Evaluate every held-out case independently with a clean suggestion cache
+            learning.invalidate_cache()
             cust = Customer(id=idx, name=f"Hold-{idx}", plan=h["plan"], deal_value=float(h["deal_value"]))
             prom = Promise(
                 id=idx,
@@ -349,6 +434,7 @@ async def run_evaluation(num_runs: int = 3) -> dict:
                 "tp": entries[-1]["tp"],
                 "fp": entries[-1]["fp"],
                 "fn": entries[-1]["fn"],
+                "unsure": entries[-1].get("unsure", 0),
                 "runs": entries,
             }
         )

@@ -7,7 +7,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/retract.db}
+      DATABASE_URL: sqlite:////app/data/retract.db
     volumes:
       - retract_data:/app/data
 

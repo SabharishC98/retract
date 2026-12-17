@@ -83,7 +83,7 @@ class TimelineOut(BaseModel):
 class ChatRequest(BaseModel):
     customer_id: int
     conversation_id: str = Field(min_length=1, max_length=120)
-    text: str = Field(min_length=1)
+    text: str = Field(min_length=1, max_length=4000)
     use_memory: bool = True
 
 
@@ -95,7 +95,7 @@ class ChatResponse(BaseModel):
 
 class PolicyCreate(BaseModel):
     key: str = Field(min_length=1, max_length=100)
-    text: str = Field(min_length=1)
+    text: str = Field(min_length=1, max_length=8000)
     effective_at: datetime
 
 
@@ -110,7 +110,7 @@ class PolicyOut(BaseModel):
 
 
 class ChangeCreate(BaseModel):
-    new_text: str = Field(min_length=1)
+    new_text: str = Field(min_length=1, max_length=8000)
     effective_at: datetime
 
 
@@ -179,12 +179,12 @@ class CaseDetailOut(BaseModel):
 
 
 class DraftUpdate(BaseModel):
-    text: str = Field(min_length=1)
+    text: str = Field(min_length=1, max_length=8000)
 
 
 class DecisionRequest(BaseModel):
     action: Literal["approve", "reject"]
-    reason: str = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=2000)
     actor: str = Field(min_length=1, max_length=120)
 
 

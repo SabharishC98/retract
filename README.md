@@ -10,37 +10,66 @@ When a SaaS policy changes (for example, moving SAML SSO from Pro to Enterprise)
 
 ## Demo and deployment
 
-- **Local app:** [http://localhost:5173](http://localhost:5173) after starting the stack below. This is a local address, not a public deployment.
-- **Public live app:** No production homepage or GitHub Pages deployment is configured. Do not treat the local URL as a public live URL.
+- **Public live app:** [https://retract-seven.vercel.app/](https://retract-seven.vercel.app/) (Vercel frontend backed by Render API + Hindsight + Groq).
+- **Local app:** [http://localhost:5173](http://localhost:5173) after starting the stack below.
 - **Demo video:** Not present in this checkout yet. Add the team's actual recording before linking it here.
 - **Screenshots:** No product screenshots are present in this checkout yet. Add unaltered screenshots captured from the running app before linking them here.
 - The step-by-step script is in [docs/DEMO.md](docs/DEMO.md).
 
 ## Setup
 
-Copy `.env.example` to `.env` and supply working Hindsight and Groq configuration locally. Do not commit secrets.
+Copy `.env.example` to `.env` and supply working Hindsight and Groq configuration (`HINDSIGHT_URL`, `HINDSIGHT_API_KEY`, `HINDSIGHT_BANK_ID`, `GROQ_API_KEY`, `ADMIN_KEY`, `APP_KEY`, `VITE_APP_KEY`). Do not commit secrets.
+
+### Docker Compose
 
 ```powershell
+# Windows (PowerShell)
 Copy-Item .env.example .env
-# Edit .env with the service URL, keys, and local application keys.
 docker compose up --build
 ```
 
-The UI is served at `http://localhost:5173`; the API health check is at `http://localhost:8000/api/health`. The API uses the configured Hindsight instance and Groq API; the compose file does not start a Hindsight server for you.
-
-For a dependency-clean frontend build:
-
-```powershell
-cd frontend
-npm ci
-npm run build
+```bash
+# Linux / macOS
+cp .env.example .env
+docker compose up --build
 ```
 
-For backend regression tests with the pinned backend dependencies installed:
+The UI is served at `http://localhost:5173`; the API health check is at `http://localhost:8000/api/health`. SQLite persists inside the `retract_data` volume at `/app/data/retract.db`.
+
+### Manual local setup (Windows PowerShell & Linux/macOS)
 
 ```powershell
+# Backend (Windows PowerShell)
 cd backend
-python -m pytest -q
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m scripts.seed
+uvicorn app.main:app --reload --port 8000
+```
+
+```bash
+# Backend (Linux / macOS)
+cd backend
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m scripts.seed
+uvicorn app.main:app --reload --port 8000
+```
+
+```bash
+# Frontend (Windows / Linux / macOS)
+cd frontend
+npm ci
+npm run build   # or: npm run dev
+```
+
+For backend regression tests (offline, using `FakeMemoryStore` and `FakeLLMClient`):
+
+```bash
+cd backend
+python -m pytest -v
 ```
 
 ## How retrieval works
@@ -50,7 +79,15 @@ The impact analyzer performs **two Hindsight recall passes** and deduplicates hi
 1. The targeted pass runs five policy-focused query variants with both `kind:promise` and `policy:<changed-key>` tags.
 2. The broader recovery pass runs the old and new policy text with only the `kind:promise` tag. Because these results can belong to other policy keys, a cross-policy hit must pass an LLM subject-relevance check before it can be judged or made into a case. An unrelated hit is skipped. A relevant but misfiled hit is compared against the changed policy's old version, not a same-numbered version from a different policy namespace.
 
-Only recalled document IDs are hydrated from SQLite, and only live promises are considered. Customer tier is considered during verdict judging; risk-ranked drafts are created only for affected promises. Human review remains required. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/HINDSIGHT.md](docs/HINDSIGHT.md), and [docs/DECISIONS.md](docs/DECISIONS.md) for more detail.
+Only recalled document IDs are hydrated from SQLite, and only live promises are considered. Customer tier is considered during verdict judging; risk-ranked drafts are created only for affected promises. Human review remains required.
+
+### Why Hindsight (`retain`, `recall`, `reflect`) is essential
+
+- **`retain`**: Stores immutable, tagged records for promises (`kind:promise`), policy versions (`kind:policy`), human review decisions (`kind:decision`), and sent corrections (`kind:correction`) without conflating them.
+- **`recall`**: Discovers candidate promises semantically across paraphrases and misfiled policies (`budget="high"`), rather than relying on fragile SQL keyword scans.
+- **`reflect`**: Synthesizes past human decisions (`kind:decision`) with cited `document_id` sources so later policy changes surface grounded remediation suggestions while keeping humans in control.
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/HINDSIGHT.md](docs/HINDSIGHT.md), and [docs/DECISIONS.md](docs/DECISIONS.md) for more detail.
 
 ## Evaluation results
 
@@ -60,7 +97,7 @@ Only recalled document IDs are hydrated from SQLite, and only live promises are 
 python -m eval.run_eval --runs 1
 ```
 
-The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions on **6 held-out cases**. Results in the table below are from the **committed single live run (`--runs 1`, the highest observed)** against live Hindsight (`retract-eval` bank) and Groq (`openai/gpt-oss-120b`), limited to 1 run due to Groq's 100 RPD quota.
+The runner writes `backend/eval/results.json`, including the learning curve at 0, 5, and 15 retained decisions on **6 held-out cases**. Results in the table below are from the **committed single live run (`--runs 1`, the highest observed)** against live Hindsight (`retract-eval` bank) and Groq (`openai/gpt-oss-120b`), limited to 1 run due to Groq's 100 RPD quota. Note: all dataset cases are **synthetic**, and `run_eval.py` was subsequently aligned with production `impact.py` (cross-policy `SUBJECT_MATCH`, separate `unsure` reporting, independent per-case learning cache invalidation) pending a fresh live run after quota reset.
 
 Retrieval varied between runs. Observed retrieval recall: Hindsight 87.5–100%, plain vector search 90–100%. In two back-to-back retrieval checks, vector search scored 100% and Hindsight 95%. We do not claim Hindsight retrieves better on this synthetic dataset. The cause of the variation is not fully established. The learning test has only 6 held-out cases.
 

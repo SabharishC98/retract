@@ -32,18 +32,26 @@ class PlainVectorRetriever:
         embs = self._model.encode(texts, normalize_embeddings=True)
         self._embeddings = np.asarray(embs, dtype=np.float32)
 
-    def search(self, query: str, policy_key: str, threshold: float = 0.25) -> list[Hit]:
+    def search(
+        self,
+        query: str,
+        policy_key: str,
+        threshold: float = 0.25,
+        extra_queries: list[str] | None = None,
+    ) -> list[Hit]:
         """Pass 1 with policy_key filter + Pass 2 without policy filter (matching Hindsight)."""
         if self._embeddings is None or not self._docs:
             return []
         import numpy as np
 
-        q_emb = np.asarray(self._model.encode([query], normalize_embeddings=True)[0], dtype=np.float32)
-        scores = self._embeddings @ q_emb
+        queries = [query, *(extra_queries or [])]
+        q_embs = np.asarray(self._model.encode(queries, normalize_embeddings=True), dtype=np.float32)
+        scores_mat = self._embeddings @ q_embs.T
+        max_scores = scores_mat.max(axis=1)
         seen: dict[str, Hit] = {}
-        for idx in np.argsort(scores)[::-1]:
+        for idx in np.argsort(max_scores)[::-1]:
             doc = self._docs[int(idx)]
-            score = float(scores[idx])
+            score = float(max_scores[idx])
             if doc.policy_key == policy_key and score >= threshold:
                 seen[doc.document_id] = Hit(text=doc.text, document_id=doc.document_id, tags=[f"policy:{doc.policy_key}"])
             elif score >= max(threshold, 0.35):

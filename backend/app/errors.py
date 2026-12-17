@@ -48,6 +48,11 @@ class UnauthorizedError(AppError):
         super().__init__(code=code, message=message, status_code=status.HTTP_401_UNAUTHORIZED)
 
 
+class RateLimitError(AppError):
+    def __init__(self, message: str = "Rate limit exceeded. Please try again shortly.", code: str = "RATE_LIMITED") -> None:
+        super().__init__(code=code, message=message, status_code=status.HTTP_429_TOO_MANY_REQUESTS)
+
+
 async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,

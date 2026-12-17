@@ -1,11 +1,13 @@
 import asyncio
 import json
+import logging
 from typing import Protocol, TypeVar
 from groq import AsyncGroq, RateLimitError, APIError
 from pydantic import BaseModel, ValidationError
 from app.config import get_settings
 from app.errors import LLMError
 
+logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -67,15 +69,19 @@ class GroqLLMClient:
                                 pass
                     await asyncio.sleep(wait_s)
                     continue
-                raise LLMError(f"Groq rate limit exceeded: {exc}") from exc
+                logger.warning("Groq rate limit exceeded: %s", exc)
+                raise LLMError("Upstream LLM rate limit exceeded. Please retry shortly.") from exc
             except APIError as exc:
-                raise LLMError(f"Groq API error: {exc}") from exc
+                logger.warning("Groq API error: %s", exc)
+                raise LLMError("Upstream LLM request failed.") from exc
             except LLMError:
                 raise
             except Exception as exc:
-                raise LLMError(f"Unexpected LLM error: {exc}") from exc
+                logger.exception("Unexpected LLM error")
+                raise LLMError("Unexpected LLM failure.") from exc
 
-        raise LLMError(f"Groq rate limit exceeded: {last_exc}")
+        logger.warning("Groq rate limit exceeded after retries: %s", last_exc)
+        raise LLMError("Upstream LLM rate limit exceeded. Please retry shortly.")
 
     async def complete_text(self, system: str, user: str) -> str:
         messages = [
@@ -110,7 +116,8 @@ class GroqLLMClient:
             try:
                 return model_cls.model_validate_json(repaired)
             except (ValidationError, ValueError) as second_err:
-                raise LLMError(f"LLM returned invalid JSON after repair retry: {second_err}") from second_err
+                logger.warning("LLM returned invalid JSON after repair retry: %s", second_err)
+                raise LLMError("LLM returned invalid JSON after repair retry.") from second_err
 
     async def health(self) -> bool:
         return bool(self._api_key)

@@ -40,6 +40,10 @@ def update_draft(db: Session, case_id: int, text: str) -> Case:
         raise NotFoundError(f"Case {case_id} not found")
     if case.status in ("sent", "rejected"):
         raise ConflictError(f"Cannot edit draft when case status is '{case.status}'")
+    if case.status == "approved":
+        case.status = "open"
+        case.decided_by = None
+        case.decision_reason = None
     case.draft = text
     case.updated_at = utcnow()
     db.commit()
@@ -94,6 +98,10 @@ async def apply_suggestion(
         "Note: this is a proposed option and must not be framed as already approved unless confirmed."
     )
     case.draft = await draft(llm, customer, promise, old_policy, new_policy, hint=hint)
+    if case.status == "approved":
+        case.status = "open"
+        case.decided_by = None
+        case.decision_reason = None
     case.updated_at = utcnow()
     db.commit()
     db.refresh(case)
@@ -107,12 +115,19 @@ async def send(db: Session, memory: MemoryStore, case_id: int) -> Case:
         raise NotFoundError(f"Case {case_id} not found")
     if case.status != "approved":
         raise ConflictError(f"Case {case_id} must be 'approved' before sending (current status: '{case.status}')")
+    if not (case.draft or "").strip():
+        raise ConflictError(f"Cannot send case {case_id} with an empty draft")
+    if case.verdict == "unaffected":
+        raise ConflictError(f"Cannot send remediation for unaffected case {case_id}")
+
+    promise = db.get(Promise, case.promise_id)
+    if promise and promise.status != "live":
+        raise ConflictError(f"Cannot send stale case {case_id}: promise status is '{promise.status}'")
 
     now = utcnow()
     case.status = "sent"
     case.updated_at = now
 
-    promise = db.get(Promise, case.promise_id)
     if promise:
         promise.status = "corrected"
         doc_id = f"correction:{case.id}"

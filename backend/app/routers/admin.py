@@ -7,6 +7,7 @@ from app.deps import get_db, get_memory, require_admin_key, require_app_key
 from app.errors import NotFoundError
 from app.memory.base import MemoryStore
 from app.models import Case, Change, Customer, Message, Policy, Promise
+from app.services import learning
 
 admin_router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin_key)])
 eval_router = APIRouter(prefix="/eval", tags=["eval"], dependencies=[Depends(require_app_key)])
@@ -36,6 +37,7 @@ async def reset_endpoint(
         [p[0] for p in promises]
         + [f"policy:{k}:v{v}" for k, v in policies]
         + [f"decision:{c[0]}" for c in cases]
+        + [f"correction:{c[0]}" for c in cases]
     )
     for doc_id in doc_ids:
         try:
@@ -50,6 +52,7 @@ async def reset_endpoint(
     db.execute(delete(Policy))
     db.execute(delete(Customer))
     db.commit()
+    learning.invalidate_cache()
     return {"status": "reset", "deleted_documents": len(doc_ids)}
 
 

@@ -1,5 +1,6 @@
 import asyncio
 from datetime import date
+import logging
 from typing import Literal
 from pydantic import BaseModel
 from sqlalchemy import func, select
@@ -10,6 +11,8 @@ from app.llm.prompts import JUDGE, SUBJECT_MATCH
 from app.memory.base import Hit, MemoryStore
 from app.models import Case, Change, Customer, Policy, Promise, utcnow
 from app.services import drafts, ranking
+
+logger = logging.getLogger(__name__)
 
 
 class VerdictResult(BaseModel):
@@ -191,11 +194,12 @@ async def analyze(
                             llm, customer, promise, promise_policy, new_policy, hint=None
                         )
                     return promise, verdict_res, risk, draft_text
-                except Exception as exc:
+                except Exception:
+                    logger.exception("Error analyzing promise %s for change %s", promise.id, change.id)
                     risk = ranking.score(customer, promise, today=today, max_value=max_value)
                     return (
                         promise,
-                        VerdictResult(verdict="unsure", reason=f"Analysis error: {exc}"),
+                        VerdictResult(verdict="unsure", reason="Analysis error: upstream service failure."),
                         risk,
                         "",
                     )
@@ -212,12 +216,13 @@ async def analyze(
                 select(Case).where(Case.change_id == change.id, Case.promise_id == promise.id)
             )
             if existing_case:
-                existing_case.verdict = verdict_res.verdict
-                existing_case.reason = verdict_res.reason
-                existing_case.risk_score = risk
-                if existing_case.status == "open" and draft_text:
-                    existing_case.draft = draft_text
-                existing_case.updated_at = utcnow()
+                if existing_case.status == "open":
+                    existing_case.verdict = verdict_res.verdict
+                    existing_case.reason = verdict_res.reason
+                    existing_case.risk_score = risk
+                    if draft_text:
+                        existing_case.draft = draft_text
+                    existing_case.updated_at = utcnow()
             else:
                 db.add(
                     Case(
@@ -240,11 +245,12 @@ async def analyze(
             "candidates": analyzed_count,
             "message": f"Analyzed {analyzed_count} relevant recalled live promise candidates.",
         }
-    except Exception as exc:
+    except Exception:
+        logger.exception("Impact analysis failed for change %s", change_id)
         db.rollback()
         change = db.get(Change, change_id)
         if change:
             change.status = "failed"
-            change.error = str(exc)
+            change.error = "Impact analysis failed due to an upstream or internal error."
             db.commit()
         raise

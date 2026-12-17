@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from app.deps import get_db, get_llm, get_memory, require_app_key
+from app.deps import get_db, get_llm, get_memory, rate_limit, require_app_key
 from app.llm.client import LLMClient
 from app.memory.base import MemoryStore
 from app.schemas import ChatRequest, ChatResponse, HitSchema, MessageOut, PromiseOut
@@ -9,7 +9,7 @@ from app.services import chat as chat_service
 router = APIRouter(prefix="/chat", tags=["chat"], dependencies=[Depends(require_app_key)])
 
 
-@router.post("", response_model=ChatResponse)
+@router.post("", response_model=ChatResponse, dependencies=[Depends(rate_limit("chat", max_requests=30, window_seconds=60))])
 async def post_chat(
     payload: ChatRequest,
     db: Session = Depends(get_db),
