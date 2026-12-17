@@ -48,6 +48,10 @@ async def test_send_requires_approved_status_and_marks_corrected(db_session, fak
     assert sent.status == "sent"
     promise = db_session.get(Promise, c.promise_id)
     assert promise.status == "corrected"
+    corr_doc = fake_memory._docs.get(f"correction:{c.id}")
+    assert corr_doc is not None
+    assert "kind:correction" in corr_doc.tags
+    assert "kind:decision" not in corr_doc.tags
 
 
 def test_update_draft_blocked_when_sent_or_rejected(db_session):

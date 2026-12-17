@@ -117,7 +117,7 @@ async def send(db: Session, memory: MemoryStore, case_id: int) -> Case:
         promise.status = "corrected"
         doc_id = f"correction:{case.id}"
         tags = [
-            "kind:decision",
+            "kind:correction",
             f"customer:{promise.customer_id}",
             f"policy:{promise.policy_key}",
         ]
