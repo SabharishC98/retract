@@ -5,6 +5,7 @@ import { api } from "../api";
 import { CaseCard } from "../components/CaseCard";
 import { DraftEditor } from "../components/DraftEditor";
 import { SourceTrace } from "../components/SourceTrace";
+import { CheckOutlineIcon } from "../components/ThemeIcons";
 import type { CaseDetail, CaseListItem, ChangeRecord } from "../types";
 
 export function Cases() {
@@ -252,8 +253,9 @@ export function Cases() {
       </div>
 
       {toast && (
-        <div className="rounded-sm border border-navy bg-navy px-4 py-2.5 font-mono text-xs font-medium text-gold shadow-[3px_3px_0px_#789575]">
-          ✓ {toast}
+        <div className="flex items-center gap-2 rounded-sm border border-navy bg-navy px-4 py-2.5 font-mono text-xs font-medium text-gold shadow-[3px_3px_0px_#b89a5a]">
+          <CheckOutlineIcon className="h-4 w-4 shrink-0" />
+          <span>{toast}</span>
         </div>
       )}
 

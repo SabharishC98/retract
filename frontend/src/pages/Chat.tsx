@@ -220,7 +220,7 @@ export function Chat() {
                     onClick={() => setInput(preset)}
                     className="rounded-sm border border-gold/40 bg-white px-2 py-1 text-[11px] text-navy transition hover:border-navy hover:bg-gold/15"
                   >
-                    + {preset}
+                    {preset}
                   </button>
                 ))}
               </div>
