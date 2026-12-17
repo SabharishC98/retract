@@ -55,7 +55,17 @@ class GroqLLMClient:
             except RateLimitError as exc:
                 last_exc = exc
                 if attempt < len(delays):
-                    await asyncio.sleep(delays[attempt])
+                    wait_s = delays[attempt]
+                    resp = getattr(exc, "response", None)
+                    headers = getattr(resp, "headers", None) if resp is not None else None
+                    if headers:
+                        ra = headers.get("retry-after") or headers.get("Retry-After")
+                        if ra is not None:
+                            try:
+                                wait_s = max(0.1, min(float(ra), 30.0))
+                            except ValueError:
+                                pass
+                    await asyncio.sleep(wait_s)
                     continue
                 raise LLMError(f"Groq rate limit exceeded: {exc}") from exc
             except APIError as exc:

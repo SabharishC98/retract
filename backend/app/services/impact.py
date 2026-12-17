@@ -9,7 +9,7 @@ from app.llm.client import LLMClient
 from app.llm.prompts import JUDGE
 from app.memory.base import Hit, MemoryStore
 from app.models import Case, Change, Customer, Policy, Promise, utcnow
-from app.services import drafts, learning, ranking
+from app.services import drafts, ranking
 
 
 class VerdictResult(BaseModel):
@@ -25,22 +25,23 @@ async def find_candidates(
 ) -> list[Hit]:
     """
     Discover candidate promises via Hindsight recall (never SQL scan of Promise).
-    Runs multiple queries (old claim, new claim, paraphrases) and dedupes by document_id.
+    Uses budget='high', higher max_tokens, and queries across plan tiers + claim variants.
     """
     queries = [
         old_policy.text,
         new_policy.text,
-        f"promises about {change.policy_key} plan tier eligibility limits",
-        f"customer commitments regarding {change.policy_key} {old_policy.text[:120]}",
+        f"Pro plan promises about {change.policy_key}: {old_policy.text[:140]}",
+        f"Enterprise plan promises about {change.policy_key}: {old_policy.text[:140]}",
+        f"customer commitments regarding {change.policy_key} eligibility limits features",
     ]
     tags = ["kind:promise", f"policy:{change.policy_key}"]
     results = await asyncio.gather(
-        *(memory.recall(query=q, tags=tags, max_tokens=2048) for q in queries)
+        *(memory.recall(query=q, tags=tags, max_tokens=4096, budget="high") for q in queries)
     )
     seen: dict[str, Hit] = {}
     for hits in results:
         for hit in hits:
-            if hit.document_id not in seen:
+            if hit.document_id and hit.document_id not in seen:
                 seen[hit.document_id] = hit
 
     return list(seen.values())
@@ -48,14 +49,19 @@ async def find_candidates(
 
 async def judge(
     llm: LLMClient,
+    customer: Customer,
     promise: Promise,
-    old_policy: Policy,
+    promise_policy: Policy,
     new_policy: Policy,
 ) -> VerdictResult:
     """Determine if a promise is affected, unaffected, or unsure under the policy change."""
+    promise_date = promise.created_at.date().isoformat() if promise.created_at else "unknown"
     user_prompt = (
+        f"Customer: {customer.name}\n"
+        f"Customer Plan: {customer.plan}\n"
+        f"Promise Date: {promise_date}\n"
         f"Policy Key: {promise.policy_key}\n"
-        f"Old Policy (v{old_policy.version}): {old_policy.text}\n"
+        f"Policy Version at Promise Time (v{promise_policy.version}): {promise_policy.text}\n"
         f"New Policy (v{new_policy.version}): {new_policy.text}\n\n"
         f"Promise Claim: {promise.claim}\n"
         f"Promise Exact Quote: \"{promise.quote}\"\n"
@@ -74,7 +80,8 @@ async def analyze(
     """
     Analyze impact of a policy change.
     - When use_memory is False: returns 0 candidates with an explanation and does NOT overwrite memory-ON cases.
-    - When use_memory is True: idempotently discovers candidates via recall, judges, ranks, drafts for affected.
+    - When use_memory is True: idempotently discovers candidates via recall, skips non-live promises,
+      isolates per-promise failures, judges with customer plan & promise version, ranks, and drafts neutral outreach.
     """
     change = db.get(Change, change_id)
     if not change:
@@ -105,39 +112,27 @@ async def analyze(
         hits = await find_candidates(memory, change, old_policy, new_policy)
         doc_ids = [h.document_id for h in hits]
 
-        # Hydrate only the recalled document_ids from SQL
+        # Hydrate only the recalled document_ids from SQL, skipping superseded/corrected promises
         promises: list[Promise] = []
         if doc_ids:
             promises = list(
-                db.scalars(select(Promise).where(Promise.document_id.in_(doc_ids))).all()
+                db.scalars(
+                    select(Promise).where(
+                        Promise.document_id.in_(doc_ids),
+                        Promise.status == "live",
+                    )
+                ).all()
             )
+
+        policy_versions = {
+            p.version: p
+            for p in db.scalars(select(Policy).where(Policy.key == change.policy_key)).all()
+        }
 
         max_value = float(db.scalar(select(func.max(Customer.deal_value))) or 100000.0)
         if max_value <= 0:
             max_value = 100000.0
         today = date.today()
-
-        # Fetch precedent hint once per policy change (avoids N redundant reflect calls)
-        shared_hint: str | None = None
-        if promises:
-            first_cust = db.get(Customer, promises[0].customer_id)
-            probe_case = Case(
-                change_id=change.id,
-                promise_id=promises[0].id,
-                verdict="affected",
-                reason="",
-                risk_score=0.0,
-                draft="",
-                status="open",
-            )
-            try:
-                sugg = await learning.suggest(
-                    memory, llm, probe_case, first_cust, promises[0], old_policy, new_policy
-                )
-                if sugg:
-                    shared_hint = f"Suggested action: {sugg.action}. {sugg.rationale}"
-            except Exception:
-                shared_hint = None
 
         sem = asyncio.Semaphore(5)
 
@@ -145,15 +140,26 @@ async def analyze(
             customer = db.get(Customer, promise.customer_id)
             if not customer:
                 return None
+            promise_policy = policy_versions.get(promise.policy_version, old_policy)
             async with sem:
-                verdict_res = await judge(llm, promise, old_policy, new_policy)
-                risk = ranking.score(customer, promise, today=today, max_value=max_value)
-                draft_text = ""
-                if verdict_res.verdict == "affected":
-                    draft_text = await drafts.draft(
-                        llm, customer, promise, old_policy, new_policy, hint=shared_hint
+                try:
+                    verdict_res = await judge(llm, customer, promise, promise_policy, new_policy)
+                    risk = ranking.score(customer, promise, today=today, max_value=max_value)
+                    draft_text = ""
+                    if verdict_res.verdict == "affected":
+                        # Neutral draft only; human explicitly applies learned suggestions if desired
+                        draft_text = await drafts.draft(
+                            llm, customer, promise, promise_policy, new_policy, hint=None
+                        )
+                    return promise, verdict_res, risk, draft_text
+                except Exception as exc:
+                    risk = ranking.score(customer, promise, today=today, max_value=max_value)
+                    return (
+                        promise,
+                        VerdictResult(verdict="unsure", reason=f"Analysis error: {exc}"),
+                        risk,
+                        "",
                     )
-                return promise, verdict_res, risk, draft_text
 
         evaluated = await asyncio.gather(*(_eval_promise(p) for p in promises))
 
@@ -191,7 +197,7 @@ async def analyze(
             "change_id": change.id,
             "status": "done",
             "candidates": len(promises),
-            "message": f"Analyzed {len(promises)} recalled promise candidates.",
+            "message": f"Analyzed {len(promises)} recalled live promise candidates.",
         }
     except Exception as exc:
         db.rollback()

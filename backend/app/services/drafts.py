@@ -1,8 +1,11 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.errors import ConflictError, NotFoundError
 from app.llm.client import LLMClient
 from app.llm.prompts import DRAFT
-from app.models import Case, Customer, Policy, Promise, utcnow
+from app.memory.base import MemoryStore
+from app.models import Case, Change, Customer, Policy, Promise, utcnow
+from app.services import learning
 
 
 async def draft(
@@ -44,14 +47,97 @@ def update_draft(db: Session, case_id: int, text: str) -> Case:
     return case
 
 
-def send(db: Session, case_id: int) -> Case:
+async def apply_suggestion(
+    db: Session,
+    memory: MemoryStore,
+    llm: LLMClient,
+    case_id: int,
+) -> Case:
+    """Apply the Hindsight learned suggestion to the case draft only when explicitly requested by a human."""
+    case = db.get(Case, case_id)
+    if not case:
+        raise NotFoundError(f"Case {case_id} not found")
+    if case.status in ("sent", "rejected"):
+        raise ConflictError(f"Cannot apply suggestion when case status is '{case.status}'")
+
+    promise = db.get(Promise, case.promise_id)
+    customer = db.get(Customer, promise.customer_id) if promise else None
+    change = db.get(Change, case.change_id)
+    if not promise or not customer or not change:
+        raise NotFoundError(f"Case {case_id} context not found")
+
+    old_policy = db.scalar(
+        select(Policy).where(Policy.key == change.policy_key, Policy.version == promise.policy_version)
+    ) or db.scalar(
+        select(Policy).where(Policy.key == change.policy_key, Policy.version == change.old_version)
+    )
+    new_policy = db.scalar(
+        select(Policy).where(Policy.key == change.policy_key, Policy.version == change.new_version)
+    )
+    if not old_policy or not new_policy:
+        raise NotFoundError("Associated policy versions not found")
+
+    sugg = await learning.suggest(
+        memory=memory,
+        llm=llm,
+        case=case,
+        customer=customer,
+        promise=promise,
+        old_policy=old_policy,
+        new_policy=new_policy,
+    )
+    if sugg is None:
+        raise ConflictError("No learned suggestion available to apply")
+
+    hint = (
+        f"Proposed remediation (pending human approval): {sugg.action}. {sugg.rationale} "
+        "Note: this is a proposed option and must not be framed as already approved unless confirmed."
+    )
+    case.draft = await draft(llm, customer, promise, old_policy, new_policy, hint=hint)
+    case.updated_at = utcnow()
+    db.commit()
+    db.refresh(case)
+    return case
+
+
+async def send(db: Session, memory: MemoryStore, case_id: int) -> Case:
+    """Simulated send: only from approved; marks promise corrected and retains correction in Hindsight."""
     case = db.get(Case, case_id)
     if not case:
         raise NotFoundError(f"Case {case_id} not found")
     if case.status != "approved":
         raise ConflictError(f"Case {case_id} must be 'approved' before sending (current status: '{case.status}')")
+
+    now = utcnow()
     case.status = "sent"
-    case.updated_at = utcnow()
+    case.updated_at = now
+
+    promise = db.get(Promise, case.promise_id)
+    if promise:
+        promise.status = "corrected"
+        doc_id = f"correction:{case.id}"
+        tags = [
+            "kind:decision",
+            f"customer:{promise.customer_id}",
+            f"policy:{promise.policy_key}",
+        ]
+        content = (
+            f"Correction sent for case {case.id} (promise {promise.document_id}, "
+            f"customer {promise.customer_id}, policy {promise.policy_key}): "
+            f"Previous claim '{promise.claim}' was corrected/remediated."
+        )
+        try:
+            await memory.retain(
+                content=content,
+                document_id=doc_id,
+                tags=tags,
+                context=f"Simulated send for case {case.id}",
+                timestamp=now,
+            )
+        except Exception:
+            db.rollback()
+            raise
+
     db.commit()
     db.refresh(case)
     return case

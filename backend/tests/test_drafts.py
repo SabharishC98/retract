@@ -36,15 +36,18 @@ def _make_case(db_session, status: str = "open") -> Case:
     return c
 
 
-def test_send_requires_approved_status(db_session):
+@pytest.mark.asyncio
+async def test_send_requires_approved_status_and_marks_corrected(db_session, fake_memory):
     c = _make_case(db_session, status="open")
     with pytest.raises(ConflictError):
-        drafts.send(db_session, c.id)
+        await drafts.send(db_session, fake_memory, c.id)
 
     c.status = "approved"
     db_session.commit()
-    sent = drafts.send(db_session, c.id)
+    sent = await drafts.send(db_session, fake_memory, c.id)
     assert sent.status == "sent"
+    promise = db_session.get(Promise, c.promise_id)
+    assert promise.status == "corrected"
 
 
 def test_update_draft_blocked_when_sent_or_rejected(db_session):

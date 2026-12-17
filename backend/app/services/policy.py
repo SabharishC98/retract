@@ -1,9 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.errors import ConflictError, NotFoundError
 from app.memory.base import MemoryStore
-from app.models import Change, Policy
+from app.models import Change, Policy, utcnow
 
 
 async def create_policy(
@@ -54,25 +54,30 @@ async def publish_change(
     effective_at: datetime,
 ) -> Change:
     """Create a new policy version, deactivate old, retain new version, and create Change(status='pending')."""
-    current = db.scalar(
+    latest = db.scalar(
         select(Policy)
-        .where(Policy.key == key, Policy.active.is_(True))
+        .where(Policy.key == key)
         .order_by(Policy.version.desc())
         .limit(1)
     )
-    if not current:
-        raise NotFoundError(f"Active policy '{key}' not found")
+    if not latest:
+        raise NotFoundError(f"Policy '{key}' not found")
 
-    old_version = current.version
+    old_version = latest.version
     new_version = old_version + 1
-    current.active = False
+    eff_utc = effective_at if effective_at.tzinfo else effective_at.replace(tzinfo=timezone.utc)
+    is_effective_now = eff_utc <= utcnow()
+
+    if is_effective_now:
+        for p in db.scalars(select(Policy).where(Policy.key == key, Policy.active.is_(True))).all():
+            p.active = False
 
     new_policy = Policy(
         key=key,
         version=new_version,
         text=new_text,
-        effective_at=effective_at,
-        active=True,
+        effective_at=eff_utc,
+        active=is_effective_now,
     )
     db.add(new_policy)
 

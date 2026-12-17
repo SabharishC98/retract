@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -13,7 +14,27 @@ router = APIRouter(prefix="/changes", tags=["changes"], dependencies=[Depends(re
 
 
 def _build_change_out(db: Session, change: Change) -> ChangeOut:
-    cases = list(db.scalars(select(Case).where(Case.change_id == change.id)).all())
+    rows = db.execute(
+        select(Case, Promise, Customer)
+        .join(Promise, Case.promise_id == Promise.id)
+        .join(Customer, Promise.customer_id == Customer.id)
+        .where(Case.change_id == change.id)
+    ).all()
+    cases = [r[0] for r in rows]
+    today = date.today()
+    cutoff = today + timedelta(days=60)
+    affected_customers: dict[int, Customer] = {}
+    for c, _, cust in rows:
+        if c.verdict == "affected":
+            affected_customers[cust.id] = cust
+
+    deal_value_at_risk = sum(cust.deal_value for cust in affected_customers.values())
+    renewals_within_60d = sum(
+        1
+        for cust in affected_customers.values()
+        if cust.renewal_date is not None and today <= cust.renewal_date <= cutoff
+    )
+
     counts = ChangeCounts(
         total=len(cases),
         affected=sum(1 for c in cases if c.verdict == "affected"),
@@ -23,6 +44,8 @@ def _build_change_out(db: Session, change: Change) -> ChangeOut:
         approved=sum(1 for c in cases if c.status == "approved"),
         rejected=sum(1 for c in cases if c.status == "rejected"),
         sent=sum(1 for c in cases if c.status == "sent"),
+        deal_value_at_risk=round(deal_value_at_risk, 2),
+        renewals_within_60d=renewals_within_60d,
     )
     old_p = db.scalar(select(Policy).where(Policy.key == change.policy_key, Policy.version == change.old_version))
     new_p = db.scalar(select(Policy).where(Policy.key == change.policy_key, Policy.version == change.new_version))

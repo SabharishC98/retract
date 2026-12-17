@@ -38,6 +38,7 @@ class MessageOut(BaseModel):
     conversation_id: str
     role: str
     text: str
+    capture_pending: bool = False
     created_at: datetime
 
 
@@ -51,6 +52,7 @@ class PromiseOut(BaseModel):
     claim: str
     quote: str
     conditional: bool
+    status: Literal["live", "superseded", "corrected"] = "live"
     document_id: str
     created_at: datetime
 
@@ -120,6 +122,8 @@ class ChangeCounts(BaseModel):
     approved: int = 0
     rejected: int = 0
     sent: int = 0
+    deal_value_at_risk: float = 0.0
+    renewals_within_60d: int = 0
 
 
 class ChangeOut(BaseModel):

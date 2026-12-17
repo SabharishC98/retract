@@ -13,10 +13,11 @@ Rules:
 6. Return JSON matching: {"promises": [{"policy_key": str, "claim": str, "quote": str, "conditional": bool}]}. If none, return {"promises": []}."""
 
 JUDGE = """You are a policy compliance judge determining whether a past customer promise is affected by a policy change.
-Compare the past promise against the OLD policy and the NEW policy.
+Compare the past promise—made to a specific customer on a specific plan and date—against the policy version it was made under and the NEW policy.
 Rules:
-- Return verdict "affected" ONLY if the promise's claim directly conflicts with or is invalidated by the NEW policy text.
-- Return verdict "unaffected" if the promise remains valid and consistent under the NEW policy.
+- Check the customer's plan! If the new policy only restricts or removes a feature for another tier (for example, removing a feature from Pro while keeping it on Enterprise), an Enterprise customer's promise is "unaffected".
+- Return verdict "affected" ONLY if the promise's claim directly conflicts with or is invalidated by the NEW policy text for that customer's plan.
+- Return verdict "unaffected" if the promise remains valid and consistent under the NEW policy for that customer's plan.
 - Return verdict "unsure" if the promise is conditional and it's unclear whether the condition was met, or if the conflict is ambiguous.
 Return JSON matching: {"verdict": "affected" | "unaffected" | "unsure", "reason": str}."""
 

@@ -77,13 +77,13 @@ def test_end_to_end_api_flow(client, app_headers, admin_headers, fake_llm):
     assert len(tl.json()["messages"]) == 2
     assert len(tl.json()["promises"]) == 1
 
-    # 6. Publish change
+    # 6. Publish change (effective now)
     ch_resp = client.post(
         "/api/policies/sso-policy/changes",
         headers=app_headers,
         json={
             "new_text": "SAML SSO is now Enterprise only.",
-            "effective_at": "2026-12-31T00:00:00Z",
+            "effective_at": "2026-06-01T00:00:00Z",
         },
     )
     assert ch_resp.status_code == 201
@@ -151,18 +151,22 @@ def test_end_to_end_api_flow(client, app_headers, admin_headers, fake_llm):
     assert mem.status_code == 200
     assert len(mem.json()["hits"]) >= 1
 
-    # 12. Admin seed & reset
+    # 12. Admin seed (idempotent rerun) & reset
     seed_resp = client.post("/api/admin/seed", headers=admin_headers)
     assert seed_resp.status_code == 200
+    seed_resp2 = client.post("/api/admin/seed", headers=admin_headers)
+    assert seed_resp2.status_code == 200
+    assert seed_resp2.json()["customers_created"] == 0
+    assert seed_resp2.json()["conversations_created"] == 0
     reset_resp = client.post("/api/admin/reset", headers=admin_headers)
     assert reset_resp.status_code == 200
 
 
-def test_malformed_llm_json_returns_502(client, app_headers, fake_llm):
+def test_chat_resilience_capture_pending_and_retry(client, app_headers, fake_llm):
     client.post(
         "/api/customers",
         headers=app_headers,
-        json={"name": "BadJson", "plan": "Pro", "deal_value": 10000},
+        json={"name": "Resilient", "plan": "Pro", "deal_value": 10000},
     )
     client.post(
         "/api/policies",
@@ -173,10 +177,26 @@ def test_malformed_llm_json_returns_502(client, app_headers, fake_llm):
     resp = client.post(
         "/api/chat",
         headers=app_headers,
-        json={"customer_id": 1, "conversation_id": "c-bad", "text": "SSO?", "use_memory": False},
+        json={"customer_id": 1, "conversation_id": "c-res", "text": "SSO?", "use_memory": False},
     )
-    assert resp.status_code == 502
-    assert resp.json()["error"]["code"] == "LLM_ERROR"
+    assert resp.status_code == 200
+    assert resp.json()["reply"]["capture_pending"] is True
+    msg_id = resp.json()["reply"]["id"]
+
+    # Retry capture once LLM recovers
+    fake_llm.fail_json = False
+    retry_resp = client.post(f"/api/chat/{msg_id}/retry-capture", headers=app_headers)
+    assert retry_resp.status_code == 200
+    assert retry_resp.json()["message"]["capture_pending"] is False
+    assert len(retry_resp.json()["promises"]) == 1
+
+
+def test_production_rejects_default_keys():
+    from app.config import Settings
+
+    s = Settings(app_env="production", admin_key="change-me-admin", app_key="change-me-app")
+    with pytest.raises(RuntimeError):
+        s.validate_production_keys()
 
 
 @pytest.mark.asyncio

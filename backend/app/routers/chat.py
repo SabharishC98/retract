@@ -30,3 +30,17 @@ async def post_chat(
         hits=[HitSchema(text=h.text, document_id=h.document_id, tags=h.tags) for h in hits],
         promises=[PromiseOut.model_validate(p) for p in promises],
     )
+
+
+@router.post("/{message_id}/retry-capture")
+async def retry_capture(
+    message_id: int,
+    db: Session = Depends(get_db),
+    memory: MemoryStore = Depends(get_memory),
+    llm: LLMClient = Depends(get_llm),
+) -> dict:
+    msg, promises = await chat_service.retry_capture(db=db, memory=memory, llm=llm, message_id=message_id)
+    return {
+        "message": MessageOut.model_validate(msg),
+        "promises": [PromiseOut.model_validate(p) for p in promises],
+    }

@@ -15,6 +15,7 @@ from app.routers import admin, cases, changes, chat, customers, health, memory, 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    get_settings().validate_production_keys()
     init_db()
     yield
 

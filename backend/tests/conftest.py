@@ -63,7 +63,7 @@ class FakeLLMClient:
                 )
             return model_cls.model_validate({"promises": []})
         if name == "VerdictResult":
-            if "Enterprise" in user and "covered under Enterprise" in user:
+            if "Customer Plan: Enterprise" in user and ("Pro plans no longer" in user or "covered under Enterprise" in user or "Enterprise plan" in user):
                 return model_cls.model_validate({"verdict": "unaffected", "reason": "Customer is on Enterprise."})
             if "Conditional: True" in user:
                 return model_cls.model_validate({"verdict": "unsure", "reason": "Promise is conditional."})

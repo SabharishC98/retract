@@ -14,7 +14,7 @@ class _SuggestionClassification(BaseModel):
 
 
 _decision_epoch: int = 0
-_suggestion_cache: dict[tuple[int, int, str, int], SuggestionOut | None] = {}
+_suggestion_cache: dict[tuple[int, str, str, str, int], SuggestionOut | None] = {}
 
 
 async def decide(
@@ -90,14 +90,14 @@ async def suggest(
     new_policy: Policy | None = None,
 ) -> SuggestionOut | None:
     """Reflect over kind:decision to suggest grandfather|notify|offer with sources; None if no sources."""
-    cache_key = (id(memory), case.id or 0, case.verdict, _decision_epoch)
-    if cache_key in _suggestion_cache:
-        return _suggestion_cache[cache_key]
-
     policy_key = promise.policy_key if promise else ""
     plan = customer.plan if customer else "unknown"
     deal_value = customer.deal_value if customer else 0.0
     claim = promise.claim if promise else ""
+
+    cache_key = (id(memory), policy_key, plan, case.verdict, _decision_epoch)
+    if cache_key in _suggestion_cache:
+        return _suggestion_cache[cache_key]
 
     query = (
         f"Based on past human decisions for policy {policy_key}, "

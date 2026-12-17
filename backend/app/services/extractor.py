@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.llm.client import LLMClient
 from app.llm.prompts import EXTRACT
@@ -52,7 +53,19 @@ async def store_promise(
     item: ExtractedItem,
     index: int,
 ) -> Promise:
-    """Write Promise to SQL and retain in Hindsight; if retain fails, roll back SQL."""
+    """Write Promise to SQL, supersede prior live promises on same customer+policy, and retain in Hindsight; roll back on retain failure."""
+    prior_live = list(
+        db.scalars(
+            select(Promise).where(
+                Promise.customer_id == message.customer_id,
+                Promise.policy_key == policy.key,
+                Promise.status == "live",
+            )
+        ).all()
+    )
+    for old_p in prior_live:
+        old_p.status = "superseded"
+
     document_id = f"promise:{message.conversation_id}:{message.id}:{index}"
     promise = Promise(
         customer_id=message.customer_id,
@@ -62,6 +75,7 @@ async def store_promise(
         claim=item.claim,
         quote=item.quote,
         conditional=item.conditional,
+        status="live",
         document_id=document_id,
     )
     db.add(promise)

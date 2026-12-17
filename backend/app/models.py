@@ -29,6 +29,7 @@ class Message(Base):
     conversation_id: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
     role: Mapped[str] = mapped_column(String(20), nullable=False)  # customer | agent
     text: Mapped[str] = mapped_column(Text, nullable=False)
+    capture_pending: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     customer: Mapped["Customer"] = relationship(back_populates="messages")
@@ -57,6 +58,7 @@ class Promise(Base):
     claim: Mapped[str] = mapped_column(Text, nullable=False)
     quote: Mapped[str] = mapped_column(Text, nullable=False)
     conditional: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="live", nullable=False)  # live | superseded | corrected
     document_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 

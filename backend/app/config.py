@@ -21,9 +21,17 @@ class Settings(BaseSettings):
 
     admin_key: str = Field(default="change-me-admin")
     app_key: str = Field(default="change-me-app")
+    app_env: str = Field(default="development")
 
     cors_origins: str = Field(default="http://localhost:5173,http://localhost:3000")
     database_url: str = Field(default="sqlite:///./retract.db")
+
+    def validate_production_keys(self) -> None:
+        if self.app_env.lower() == "production":
+            if self.admin_key.startswith("change-me-") or self.app_key.startswith("change-me-"):
+                raise RuntimeError(
+                    "Refusing to start in production with default 'change-me-*' ADMIN_KEY or APP_KEY"
+                )
 
     @property
     def cors_origin_list(self) -> list[str]:

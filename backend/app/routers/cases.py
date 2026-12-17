@@ -94,6 +94,17 @@ def patch_case_draft(
     return CaseOut.model_validate(updated)
 
 
+@router.post("/{case_id}/apply-suggestion", response_model=CaseOut)
+async def apply_case_suggestion(
+    case_id: int,
+    db: Session = Depends(get_db),
+    memory: MemoryStore = Depends(get_memory),
+    llm: LLMClient = Depends(get_llm),
+) -> CaseOut:
+    updated = await drafts.apply_suggestion(db=db, memory=memory, llm=llm, case_id=case_id)
+    return CaseOut.model_validate(updated)
+
+
 @router.post("/{case_id}/decision", response_model=CaseOut)
 async def decide_case(
     case_id: int,
@@ -113,13 +124,14 @@ async def decide_case(
 
 
 @router.post("/{case_id}/send", response_model=SendResponse)
-def send_case(
+async def send_case(
     case_id: int,
     db: Session = Depends(get_db),
+    memory: MemoryStore = Depends(get_memory),
 ) -> SendResponse:
-    sent = drafts.send(db, case_id)
+    sent = await drafts.send(db, memory, case_id)
     return SendResponse(
         case=CaseOut.model_validate(sent),
         simulated=True,
-        message="Simulated send recorded (no external email was transmitted).",
+        message="Simulated send recorded (promise marked corrected; no external email was transmitted).",
     )
