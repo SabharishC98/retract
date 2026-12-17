@@ -15,6 +15,7 @@ export function Chat() {
   const [timeline, setTimeline] = useState<TimelineData | null>(null);
   const [lastHits, setLastHits] = useState<Hit[]>([]);
   const [lastPromises, setLastPromises] = useState<PromiseRecord[]>([]);
+  const [compareOffReply, setCompareOffReply] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [sending, setSending] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +73,21 @@ export function Chat() {
       });
       setLastHits(res.hits);
       setLastPromises(res.promises);
+      if (useMemory) {
+        try {
+          const offRes = await api.chat({
+            customer_id: selectedId,
+            conversation_id: `${conversationId.trim() || "conv-live-1"}-mem-off-cmp`,
+            text: input.trim(),
+            use_memory: false,
+          });
+          setCompareOffReply(offRes.reply.text);
+        } catch {
+          setCompareOffReply(null);
+        }
+      } else {
+        setCompareOffReply(null);
+      }
       setInput("");
       const tl = await api.getCustomerTimeline(selectedId);
       setTimeline(tl);
@@ -79,6 +95,19 @@ export function Chat() {
       setError(err instanceof Error ? err.message : "Failed to send message");
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handleRetryCapture(messageId: number) {
+    if (!selectedId) return;
+    setError(null);
+    try {
+      const res = await api.retryCapture(messageId);
+      setLastPromises(res.promises);
+      const tl = await api.getCustomerTimeline(selectedId);
+      setTimeline(tl);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Retry capture failed");
     }
   }
 
@@ -154,8 +183,19 @@ export function Chat() {
                           : "border border-slate-800 bg-slate-950 text-slate-100"
                       }`}
                     >
-                      <div className="mb-1 text-[10px] uppercase tracking-wider opacity-70">
-                        {m.role} · {m.conversation_id}
+                      <div className="mb-1 flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider opacity-70">
+                        <span>
+                          {m.role} · {m.conversation_id}
+                        </span>
+                        {m.capture_pending && (
+                          <button
+                            type="button"
+                            onClick={() => handleRetryCapture(m.id)}
+                            className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold normal-case text-amber-300 hover:bg-amber-500/30"
+                          >
+                            Capture pending · Retry
+                          </button>
+                        )}
                       </div>
                       <p className="whitespace-pre-wrap">{m.text}</p>
                     </div>
@@ -193,6 +233,15 @@ export function Chat() {
                   : "Memory is OFF — agent saw only the current message."
               }
             />
+
+            {compareOffReply && (
+              <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 text-xs">
+                <h4 className="mb-1 font-semibold uppercase tracking-wider text-slate-400">
+                  Memory OFF Comparison (0 recalled facts)
+                </h4>
+                <p className="whitespace-pre-wrap text-slate-300">{compareOffReply}</p>
+              </div>
+            )}
 
             {lastPromises.length > 0 && (
               <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">

@@ -258,13 +258,35 @@ export function Change() {
 
               {ch.error && <p className="text-xs text-rose-400">Error: {ch.error}</p>}
 
-              <div className="flex flex-wrap gap-3 text-xs text-slate-400">
-                <span>Affected: {ch.counts.affected}</span>
-                <span>Unsure: {ch.counts.unsure}</span>
-                <span>Unaffected: {ch.counts.unaffected}</span>
-                <span>Open: {ch.counts.open}</span>
-                <span>Approved: {ch.counts.approved}</span>
-                <span>Sent: {ch.counts.sent}</span>
+              <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs sm:grid-cols-3">
+                <div>
+                  <span className="text-slate-400">Customers Affected</span>
+                  <div className="text-base font-semibold text-rose-300">{ch.counts.affected}</div>
+                </div>
+                <div>
+                  <span className="text-slate-400">Total Deal Value at Risk</span>
+                  <div className="text-base font-semibold text-amber-300">
+                    ${ch.counts.deal_value_at_risk.toLocaleString()}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-slate-400">Renewals Within 60 Days</span>
+                  <div className="text-base font-semibold text-indigo-300">
+                    {ch.counts.renewals_within_60d}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
+                <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-2.5 text-slate-400">
+                  <span className="font-semibold text-slate-300">Memory OFF Baseline:</span>{" "}
+                  0 candidates discovered (no recall across past chats).
+                </div>
+                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2.5 text-slate-300">
+                  <span className="font-semibold text-emerald-300">Memory ON (Hindsight):</span>{" "}
+                  {ch.counts.total} candidates ({ch.counts.affected} affected · {ch.counts.unsure} unsure ·{" "}
+                  {ch.counts.unaffected} unaffected).
+                </div>
               </div>
             </div>
           ))

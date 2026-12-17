@@ -44,6 +44,8 @@ export function Eval() {
         <>
           <div className="flex flex-wrap gap-4 text-xs text-slate-400">
             <span>Dataset size: {results.dataset_size} cases</span>
+            {results.num_runs && <span>Runs: {results.num_runs}x (live Hindsight + Groq)</span>}
+            {results.bank_id && <span>Eval Bank: {results.bank_id}</span>}
             <span>Generated: {new Date(results.generated_at).toLocaleString()}</span>
           </div>
           <MetricsTable methods={results.methods} />

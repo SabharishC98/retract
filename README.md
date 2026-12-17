@@ -62,20 +62,14 @@ Policy Change ──────┼──► Impact Analyzer (Hindsight recall �
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/HINDSIGHT.md](docs/HINDSIGHT.md).
 
 ## Evaluation Results
-Run `python -m eval.run_eval` inside `backend/` to benchmark:
+Run `python -m eval.run_eval` inside `backend/` (requires live `HINDSIGHT_URL` and `GROQ_API_KEY`) to benchmark across 64 cases in `dataset.json` (3 runs, mean and min–max range):
 1. `memory_off`
-2. `plain_vector_search` (`sentence-transformers/all-MiniLM-L6-v2`)
-3. `hindsight` (multi-query tag-filtered recall)
+2. `plain_vector_search` (`sentence-transformers/all-MiniLM-L6-v2`, identical `policy_key` filter, no `top_k=5` cap)
+3. `hindsight` (multi-query tag-filtered recall on isolated `retract-eval` bank)
 
-Offline benchmark run (`dataset.json`, 10 cases, `FakeMemoryStore` + deterministic judge fallback without live `HINDSIGHT_URL` / `GROQ_API_KEY`):
-
-| Method | Precision | Recall | F1 | Avg Latency | TP / FP / FN |
-|---|---:|---:|---:|---:|---:|
-| `memory_off` | 0.0% | 0.0% | 0.0% | 0.00 ms | 0 / 0 / 7 |
-| `plain_vector_search` | 100.0% | 100.0% | 100.0% | 22.59 ms | 7 / 0 / 0 |
-| `hindsight` | 100.0% | 100.0% | 100.0% | 0.38 ms | 7 / 0 / 0 |
+*(Evaluation table pending a completed 3x live run — blocked by Groq `openai/gpt-oss-120b` 100 RPD quota in the current window.)*
 
 ## Limitations
-- `POST /api/cases/{id}/send` is a **simulated send** (records `status = "sent"` in SQLite without transmitting external email).
+- `POST /api/cases/{id}/send` is a **simulated send** (records `status = "sent"` in SQLite, marks the promise `corrected`, and retains the correction in Hindsight without transmitting external email).
 - `VITE_APP_KEY` is embedded in the frontend bundle and acts as a demo gate, not production authentication.
-- `hindsight-client==0.4.0` `arecall` returns `list[RecallResult]` directly and `areflect` exposes `based_on` rather than an `include_facts` flag (documented in [docs/DECISIONS.md](docs/DECISIONS.md)).
+- `hindsight-client==1.3.2` `areflect` uses `include_facts=True` and reads `resp.based_on.memories`, resolving any missing `document_id` via `recall` (documented in [docs/DECISIONS.md](docs/DECISIONS.md)).

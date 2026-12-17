@@ -24,6 +24,7 @@ export interface Message {
   conversation_id: string;
   role: "customer" | "agent";
   text: string;
+  capture_pending?: boolean;
   created_at: string;
 }
 
@@ -36,6 +37,7 @@ export interface PromiseRecord {
   claim: string;
   quote: string;
   conditional: boolean;
+  status: "live" | "superseded" | "corrected";
   document_id: string;
   created_at: string;
 }
@@ -111,6 +113,8 @@ export interface ChangeCounts {
   approved: number;
   rejected: number;
   sent: number;
+  deal_value_at_risk: number;
+  renewals_within_60d: number;
 }
 
 export interface ChangeRecord {
@@ -135,10 +139,16 @@ export interface AnalyzeResponse {
 
 export interface EvalMethodMetrics {
   method: string;
+  retrieval_recall?: number;
+  retrieval_recall_range?: [number, number];
   precision: number;
+  precision_range?: [number, number];
   recall: number;
+  recall_range?: [number, number];
   f1: number;
+  f1_range?: [number, number];
   avg_latency_ms: number;
+  avg_latency_range?: [number, number];
   total_cases: number;
   tp: number;
   fp: number;
@@ -148,5 +158,7 @@ export interface EvalMethodMetrics {
 export interface EvalResults {
   generated_at: string;
   dataset_size: number;
+  num_runs?: number;
+  bank_id?: string;
   methods: EvalMethodMetrics[];
 }

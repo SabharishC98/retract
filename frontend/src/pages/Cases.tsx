@@ -111,6 +111,20 @@ export function Cases() {
     }
   }
 
+  async function handleApplySuggestion() {
+    if (!selectedCaseId || !changeId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await api.applySuggestion(selectedCaseId);
+      await refreshCases(changeId);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to apply suggestion");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleSend() {
     if (!selectedCaseId || !changeId) return;
     setSaving(true);
@@ -238,21 +252,58 @@ export function Cases() {
                   </div>
                 </div>
 
-                {detail.suggestion && (
-                  <div className="space-y-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-indigo-200">
-                      <Sparkles className="h-4 w-4" />
-                      <span>
-                        Learned Suggestion: {detail.suggestion.action.toUpperCase()} (human decides)
-                      </span>
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 md:grid-cols-2">
+                  <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+                    <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      Round 1 · Cold Start (No Precedents)
                     </div>
-                    <p className="text-xs text-slate-200">{detail.suggestion.rationale}</p>
-                    <SourceTrace
-                      hits={detail.suggestion.sources}
-                      title="Precedent Decisions (Hindsight Reflect)"
-                    />
+                    <p className="text-xs text-slate-400">
+                      Before human decisions are retained, Hindsight Reflect returns{" "}
+                      <span className="text-slate-200">no suggestion</span>. Drafts stay neutral.
+                    </p>
                   </div>
-                )}
+                  <div
+                    className={`rounded-lg border p-3 ${
+                      detail.suggestion
+                        ? "border-indigo-500/40 bg-indigo-500/10"
+                        : "border-slate-800 bg-slate-950/60"
+                    }`}
+                  >
+                    <div className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-200">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Round 2 · Learned Suggestion
+                      </span>
+                      {detail.suggestion &&
+                        (detail.case.status === "open" || detail.case.status === "approved") && (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={handleApplySuggestion}
+                            className="rounded bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold normal-case text-white hover:bg-indigo-500 disabled:opacity-40"
+                          >
+                            Apply Suggestion to Draft
+                          </button>
+                        )}
+                    </div>
+                    {detail.suggestion ? (
+                      <div className="space-y-2">
+                        <div className="text-xs font-semibold text-indigo-200">
+                          {detail.suggestion.action.toUpperCase()} (pending human approval)
+                        </div>
+                        <p className="text-xs text-slate-200">{detail.suggestion.rationale}</p>
+                        <SourceTrace
+                          hits={detail.suggestion.sources}
+                          title="Cited Past Decisions (Hindsight Reflect)"
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500">
+                        No past decisions retained yet. Approve or reject cases to teach Hindsight for the next change.
+                      </p>
+                    )}
+                  </div>
+                </div>
 
                 <DraftEditor
                   item={detail.case}

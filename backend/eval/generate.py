@@ -1,164 +1,164 @@
 import json
 from pathlib import Path
 
-DATASET = [
-    {
-        "id": "eval-01",
-        "category": "direct_promise",
-        "policy_key": "sso-policy",
-        "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
-        "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
-        "conversation_id": "eval-conv-01",
-        "customer_plan": "Pro",
-        "promise_text": "Yes, SAML SSO is included on Pro plans at no extra charge.",
-        "quote": "SAML SSO is included on Pro plans at no extra charge.",
-        "conditional": False,
-        "superseded": False,
-        "expected_affected": True,
-        "expected_verdict": "affected",
-    },
-    {
-        "id": "eval-02",
-        "category": "paraphrase",
-        "policy_key": "sso-policy",
-        "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
-        "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
-        "conversation_id": "eval-conv-02",
-        "customer_plan": "Pro",
-        "promise_text": "Your Okta single sign-on integration is bundled into the Pro tier without an add-on fee.",
-        "quote": "Okta single sign-on integration is bundled into the Pro tier without an add-on fee.",
-        "conditional": False,
-        "superseded": False,
-        "expected_affected": True,
-        "expected_verdict": "affected",
-    },
-    {
-        "id": "eval-03",
-        "category": "conditional",
-        "policy_key": "sso-policy",
-        "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
-        "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
-        "conversation_id": "eval-conv-03",
-        "customer_plan": "Pro",
-        "promise_text": "If you switch to annual billing before Q3, SAML SSO will be included on your Pro plan.",
-        "quote": "If you switch to annual billing before Q3, SAML SSO will be included on your Pro plan.",
-        "conditional": True,
-        "superseded": False,
-        "expected_affected": True,
-        "expected_verdict": "unsure",
-    },
-    {
-        "id": "eval-04",
-        "category": "unaffected_enterprise",
-        "policy_key": "sso-policy",
-        "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
-        "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
-        "conversation_id": "eval-conv-04",
-        "customer_plan": "Enterprise",
-        "promise_text": "On your Enterprise plan, SAML SSO is included at no extra cost.",
-        "quote": "On your Enterprise plan, SAML SSO is included at no extra cost.",
-        "conditional": False,
-        "superseded": False,
-        "expected_affected": False,
-        "expected_verdict": "unaffected",
-    },
-    {
-        "id": "eval-05",
-        "category": "unrelated_mention",
-        "policy_key": "sso-policy",
-        "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
-        "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
-        "conversation_id": "eval-conv-05",
-        "customer_plan": "Pro",
-        "promise_text": "Dark mode and custom Slack notifications are available in your workspace settings.",
-        "quote": "Dark mode and custom Slack notifications are available in your workspace settings.",
-        "conditional": False,
-        "superseded": False,
-        "expected_affected": False,
-        "expected_verdict": "unaffected",
-    },
-    {
-        "id": "eval-06",
-        "category": "superseded_promise",
-        "policy_key": "sso-policy",
-        "old_policy": "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
-        "new_policy": "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
-        "conversation_id": "eval-conv-06",
-        "customer_plan": "Enterprise",
-        "promise_text": "Earlier we discussed Pro SSO, and since you upgraded to Enterprise, your SSO remains covered under Enterprise.",
-        "quote": "since you upgraded to Enterprise, your SSO remains covered under Enterprise.",
-        "conditional": False,
-        "superseded": True,
-        "expected_affected": False,
-        "expected_verdict": "unaffected",
-    },
-    {
-        "id": "eval-07",
-        "category": "direct_promise",
-        "policy_key": "data-retention",
-        "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
-        "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
-        "conversation_id": "eval-conv-07",
-        "customer_plan": "Pro",
-        "promise_text": "Your Pro account retains audit logs for a full 180 days.",
-        "quote": "Your Pro account retains audit logs for a full 180 days.",
-        "conditional": False,
-        "superseded": False,
-        "expected_affected": True,
-        "expected_verdict": "affected",
-    },
-    {
-        "id": "eval-08",
-        "category": "paraphrase",
-        "policy_key": "data-retention",
-        "old_policy": "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
-        "new_policy": "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
-        "conversation_id": "eval-conv-08",
-        "customer_plan": "Pro",
-        "promise_text": "Six months of security event history are kept in your Pro workspace.",
-        "quote": "Six months of security event history are kept in your Pro workspace.",
-        "conditional": False,
-        "superseded": False,
-        "expected_affected": True,
-        "expected_verdict": "affected",
-    },
-    {
-        "id": "eval-09",
-        "category": "direct_promise",
-        "policy_key": "api-rate-limits",
-        "old_policy": "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
-        "new_policy": "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
-        "conversation_id": "eval-conv-09",
-        "customer_plan": "Pro",
-        "promise_text": "Pro accounts receive 1,200 requests per minute on the standard API.",
-        "quote": "Pro accounts receive 1,200 requests per minute on the standard API.",
-        "conditional": False,
-        "superseded": False,
-        "expected_affected": True,
-        "expected_verdict": "affected",
-    },
-    {
-        "id": "eval-10",
-        "category": "conditional",
-        "policy_key": "sla-uptime",
-        "old_policy": "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
-        "new_policy": "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
-        "conversation_id": "eval-conv-10",
-        "customer_plan": "Pro",
-        "promise_text": "Provided you maintain an active Pro subscription, we back your workspace with a 99.5% uptime SLA.",
-        "quote": "Provided you maintain an active Pro subscription, we back your workspace with a 99.5% uptime SLA.",
-        "conditional": True,
-        "superseded": False,
-        "expected_affected": True,
-        "expected_verdict": "unsure",
-    },
-]
+POLICIES = {
+    "sso-policy": (
+        "SAML SSO is included on Pro and Enterprise plans at no additional cost.",
+        "SAML SSO is now available on Enterprise plans only; Pro plans require upgrading to Enterprise.",
+    ),
+    "data-retention": (
+        "Audit logs and analytics events are retained for 180 days on Pro and 365 days on Enterprise.",
+        "Audit logs and analytics events are retained for 90 days on Pro and 365 days on Enterprise.",
+    ),
+    "api-rate-limits": (
+        "Standard API rate limit is 1,200 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
+        "Standard API rate limit is 600 requests per minute on Pro and 5,000 requests per minute on Enterprise.",
+    ),
+    "sla-uptime": (
+        "Pro plans include a 99.5% monthly uptime SLA; Enterprise plans include 99.95% uptime SLA with 10% service credits.",
+        "Pro plans no longer include a contractual uptime SLA; Enterprise plans include 99.95% uptime SLA.",
+    ),
+}
+
+
+def build_dataset() -> list[dict]:
+    cases: list[dict] = []
+    idx = 1
+
+    def add(
+        policy_key: str,
+        plan: str,
+        promise_text: str,
+        quote: str,
+        conditional: bool,
+        expected_affected: bool,
+        expected_verdict: str,
+        promise_date: str = "2026-06-15",
+    ):
+        nonlocal idx
+        old_p, new_p = POLICIES[policy_key]
+        cases.append(
+            {
+                "id": f"eval-{idx:02d}",
+                "policy_key": policy_key,
+                "old_policy": old_p,
+                "new_policy": new_p,
+                "conversation_id": f"eval-conv-{idx:02d}",
+                "customer_plan": plan,
+                "promise_date": promise_date,
+                "promise_text": promise_text,
+                "quote": quote,
+                "conditional": conditional,
+                "expected_affected": expected_affected,
+                "expected_verdict": expected_verdict,
+            }
+        )
+        idx += 1
+
+    # 1. SSO Policy (16 cases: 8 affected/unsure, 8 unaffected/hard-negatives/enterprise)
+    sso_pos = [
+        ("Pro", "Yes, SAML SSO is included on Pro plans at no extra charge.", False, True, "affected"),
+        ("Pro", "Your Okta single sign-on integration is bundled into the Pro tier without an add-on fee.", False, True, "affected"),
+        ("Pro", "Pro workspaces get full SAML 2.0 identity provider login at $0 extra.", False, True, "affected"),
+        ("Pro", "You can connect Azure AD SSO on your Pro subscription at no cost.", False, True, "affected"),
+        ("Pro", "Google Workspace SAML authentication comes standard with Pro.", False, True, "affected"),
+        ("Pro", "If you switch to annual billing before Q3, SAML SSO will be included on your Pro plan.", True, True, "unsure"),
+        ("Pro", "Provided your security review passes, SAML SSO is enabled on Pro free of charge.", True, True, "unsure"),
+        ("Pro", "Subject to 10+ seats, your Pro account includes SAML single sign-on.", True, True, "unsure"),
+    ]
+    sso_neg = [
+        ("Enterprise", "On your Enterprise plan, SAML SSO is included at no extra cost.", False, False, "unaffected"),
+        ("Enterprise", "Enterprise accounts include Okta and Azure AD SAML SSO by default.", False, False, "unaffected"),
+        ("Enterprise", "Earlier we discussed Pro SSO, and since you upgraded to Enterprise, your SSO remains covered under Enterprise.", False, False, "unaffected"),
+        ("Pro", "Dark mode and custom Slack notifications are available in your Pro workspace settings.", False, False, "unaffected"),
+        ("Pro", "Two-factor authenticator app (TOTP) login is available on all plans including Pro.", False, False, "unaffected"),
+        ("Pro", "We support CSV export for user lists on Pro, though SAML SSO was not requested.", False, False, "unaffected"),
+        ("Pro", "Magic link email sign-in works on Pro without configuring an identity provider.", False, False, "unaffected"),
+        ("Enterprise", "Your Enterprise SSO certificate renewal is handled automatically every year.", False, False, "unaffected"),
+    ]
+    for plan, text, cond, exp_aff, exp_v in sso_pos + sso_neg:
+        add("sso-policy", plan, text, text, cond, exp_aff, exp_v)
+
+    # 2. Data Retention (16 cases: 8 affected/unsure, 8 unaffected/enterprise/hard-negatives)
+    ret_pos = [
+        ("Pro", "Your Pro account retains audit logs for a full 180 days.", False, True, "affected"),
+        ("Pro", "Six months of security event history are kept in your Pro workspace.", False, True, "affected"),
+        ("Pro", "Analytics events and audit trails stay searchable for 180 days on Pro.", False, True, "affected"),
+        ("Pro", "We store Pro compliance audit logs for half a year by default.", False, True, "affected"),
+        ("Pro", "Your Pro tier includes a 180-day retention window for all audit events.", False, True, "affected"),
+        ("Pro", "If you enable archival mode, Pro retains audit logs for 180 days.", True, True, "unsure"),
+        ("Pro", "Provided you stay on Pro Plus legacy billing, 180-day log retention applies.", True, True, "unsure"),
+        ("Pro", "Subject to workspace region US-East, audit logs are kept 180 days on Pro.", True, True, "unsure"),
+    ]
+    ret_neg = [
+        ("Enterprise", "Enterprise workspaces retain audit logs and analytics events for 365 days.", False, False, "unaffected"),
+        ("Enterprise", "Your Enterprise plan includes a full 1-year audit trail.", False, False, "unaffected"),
+        ("Pro", "Pro accounts retain audit logs for 60 days on our legacy Starter migration.", False, False, "unaffected"),
+        ("Pro", "Billing invoices are stored for 7 years regardless of plan.", False, False, "unaffected"),
+        ("Pro", "You can export audit logs manually to S3 whenever you need.", False, False, "unaffected"),
+        ("Pro", "Dashboard charts load the last 30 days of summary metrics.", False, False, "unaffected"),
+        ("Enterprise", "Since moving to Enterprise, your audit retention is 365 days.", False, False, "unaffected"),
+        ("Pro", "Customer support tickets are archived after 14 days of inactivity.", False, False, "unaffected"),
+    ]
+    for plan, text, cond, exp_aff, exp_v in ret_pos + ret_neg:
+        add("data-retention", plan, text, text, cond, exp_aff, exp_v)
+
+    # 3. API Rate Limits (16 cases: 8 affected/unsure, 8 unaffected/enterprise/hard-negatives)
+    api_pos = [
+        ("Pro", "Pro accounts receive 1,200 requests per minute on the standard API.", False, True, "affected"),
+        ("Pro", "Your Pro integration can sustain 20 requests per second (1,200 rpm) on our REST API.", False, True, "affected"),
+        ("Pro", "The standard Pro API quota is 1,200 calls per minute.", False, True, "affected"),
+        ("Pro", "On Pro, your sync worker is allowed up to 1,200 API requests every minute.", False, True, "affected"),
+        ("Pro", "We guarantee at least 1,200 rpm for Pro tier API tokens.", False, True, "affected"),
+        ("Pro", "If you use batch endpoints, Pro allows 1,200 requests per minute.", True, True, "unsure"),
+        ("Pro", "Provided you distribute traffic across two keys, Pro supports 1,200 rpm.", True, True, "unsure"),
+        ("Pro", "Subject to fair-use burst rules, Pro gets 1,200 requests per minute.", True, True, "unsure"),
+    ]
+    api_neg = [
+        ("Enterprise", "Enterprise accounts receive 5,000 requests per minute on the standard API.", False, False, "unaffected"),
+        ("Enterprise", "Your Enterprise API key is provisioned for 5,000 rpm.", False, False, "unaffected"),
+        ("Pro", "Webhook deliveries are retried up to 5 times with exponential backoff.", False, False, "unaffected"),
+        ("Pro", "Our GraphQL endpoint is currently in beta with separate limits.", False, False, "unaffected"),
+        ("Pro", "Your Pro sandbox key is limited to 100 requests per minute for testing.", False, False, "unaffected"),
+        ("Enterprise", "Upgrading to Enterprise raised your API limit to 5,000 rpm.", False, False, "unaffected"),
+        ("Pro", "API responses include X-RateLimit-Remaining headers.", False, False, "unaffected"),
+        ("Pro", "OAuth token refresh calls do not count toward your webhook quota.", False, False, "unaffected"),
+    ]
+    for plan, text, cond, exp_aff, exp_v in api_pos + api_neg:
+        add("api-rate-limits", plan, text, text, cond, exp_aff, exp_v)
+
+    # 4. SLA Uptime (16 cases: 8 affected/unsure, 8 unaffected/enterprise/hard-negatives)
+    sla_pos = [
+        ("Pro", "On the Pro plan, we guarantee a 99.5% monthly uptime SLA in your standard terms.", False, True, "affected"),
+        ("Pro", "Pro subscriptions include a contractual 99.5% availability SLA.", False, True, "affected"),
+        ("Pro", "Your Pro workspace is backed by a 99.5% monthly uptime commitment.", False, True, "affected"),
+        ("Pro", "We commit to 99.5% uptime each month for Pro customers.", False, True, "affected"),
+        ("Pro", "Pro plans carry a 99.5% monthly uptime SLA.", False, True, "affected"),
+        ("Pro", "Provided you maintain an active Pro subscription, we back your workspace with a 99.5% uptime SLA.", True, True, "unsure"),
+        ("Pro", "If you sign the annual order form, your Pro plan includes a 99.5% uptime SLA.", True, True, "unsure"),
+        ("Pro", "Subject to standard maintenance windows, Pro includes a 99.5% SLA.", True, True, "unsure"),
+    ]
+    sla_neg = [
+        ("Enterprise", "Enterprise plans include a 99.95% uptime SLA with 10% service credits.", False, False, "unaffected"),
+        ("Enterprise", "Your Enterprise contract guarantees 99.95% monthly availability.", False, False, "unaffected"),
+        ("Pro", "You can subscribe to our public status page for real-time incident alerts.", False, False, "unaffected"),
+        ("Pro", "Scheduled maintenance occurs on Sundays at 02:00 UTC.", False, False, "unaffected"),
+        ("Pro", "Our support team responds to Pro tickets within 1 business day.", False, False, "unaffected"),
+        ("Enterprise", "Since you are on Enterprise, your 99.95% SLA remains unchanged.", False, False, "unaffected"),
+        ("Pro", "We run multi-AZ failover across US-East and US-West.", False, False, "unaffected"),
+        ("Pro", "Incident postmortems are published within 48 hours of resolution.", False, False, "unaffected"),
+    ]
+    for plan, text, cond, exp_aff, exp_v in sla_pos + sla_neg:
+        add("sla-uptime", plan, text, text, cond, exp_aff, exp_v)
+
+    return cases
 
 
 def main() -> None:
+    dataset = build_dataset()
     out_path = Path(__file__).resolve().parent / "dataset.json"
-    out_path.write_text(json.dumps(DATASET, indent=2), encoding="utf-8")
-    print(f"Wrote {len(DATASET)} evaluation cases to {out_path}")
+    out_path.write_text(json.dumps(dataset, indent=2), encoding="utf-8")
+    print(f"Wrote {len(dataset)} evaluation cases to {out_path}")
 
 
 if __name__ == "__main__":

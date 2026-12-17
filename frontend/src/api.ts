@@ -75,6 +75,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  retryCapture: (messageId: number) =>
+    request<{ message: ChatResponse["reply"]; promises: ChatResponse["promises"] }>(
+      `/chat/${messageId}/retry-capture`,
+      { method: "POST" }
+    ),
 
   listPolicies: () => request<Policy[]>("/policies"),
   createPolicy: (payload: { key: string; text: string; effective_at: string }) =>
@@ -108,6 +113,10 @@ export const api = {
     request<CaseRecord>(`/cases/${id}/draft`, {
       method: "PATCH",
       body: JSON.stringify({ text }),
+    }),
+  applySuggestion: (id: number) =>
+    request<CaseRecord>(`/cases/${id}/apply-suggestion`, {
+      method: "POST",
     }),
   decideCase: (id: number, payload: { action: "approve" | "reject"; reason: string; actor: string }) =>
     request<CaseRecord>(`/cases/${id}/decision`, {
