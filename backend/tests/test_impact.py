@@ -225,3 +225,46 @@ async def test_impact_200_promises_recall(db_session, fake_memory, fake_llm):
     res = await impact.analyze(db_session, fake_memory, fake_llm, change.id, use_memory=True)
     assert res["candidates"] == 200
 
+
+@pytest.mark.asyncio
+async def test_find_candidates_second_pass_recalls_neighbouring_policy(db_session, fake_memory, fake_llm):
+    cust = Customer(name="MisfiledCorp", plan="Pro", deal_value=50000.0)
+    db_session.add(cust)
+    db_session.commit()
+
+    await policy_service.create_policy(
+        db_session,
+        fake_memory,
+        "sso-policy",
+        "SAML SSO is included on Pro and Enterprise.",
+        datetime(2026, 1, 1, tzinfo=timezone.utc),
+    )
+    # Promise filed under neighbouring policy 'sla-uptime' but actually promises SAML SSO
+    misfiled = Promise(
+        customer_id=cust.id,
+        conversation_id="conv-misfiled",
+        policy_key="sla-uptime",
+        policy_version=1,
+        claim="SAML SSO is included on Pro and Enterprise",
+        quote="SAML SSO is included on Pro",
+        status="live",
+        document_id="promise:conv-misfiled:1:1",
+    )
+    db_session.add(misfiled)
+    db_session.commit()
+    await fake_memory.retain(
+        content="Customer MisfiledCorp Pro SAML SSO is included on Pro and Enterprise",
+        document_id=misfiled.document_id,
+        tags=["kind:promise", f"customer:{cust.id}", "policy:sla-uptime"],
+    )
+
+    change = await policy_service.publish_change(
+        db_session,
+        fake_memory,
+        "sso-policy",
+        "SAML SSO is now Enterprise only.",
+        datetime(2026, 12, 1, tzinfo=timezone.utc),
+    )
+    res = await impact.analyze(db_session, fake_memory, fake_llm, change.id, use_memory=True)
+    assert res["candidates"] == 1
+

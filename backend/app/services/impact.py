@@ -35,11 +35,17 @@ async def find_candidates(
         f"customer commitments regarding {change.policy_key} eligibility limits features",
     ]
     tags = ["kind:promise", f"policy:{change.policy_key}"]
-    results = await asyncio.gather(
+    pass1 = asyncio.gather(
         *(memory.recall(query=q, tags=tags, max_tokens=4096, budget="high") for q in queries)
     )
+    # Second pass without policy filter to catch promises filed under a neighbouring policy
+    pass2 = asyncio.gather(
+        memory.recall(query=old_policy.text, tags=["kind:promise"], max_tokens=4096, budget="high"),
+        memory.recall(query=new_policy.text, tags=["kind:promise"], max_tokens=4096, budget="high"),
+    )
+    results1, results2 = await asyncio.gather(pass1, pass2)
     seen: dict[str, Hit] = {}
-    for hits in results:
+    for hits in [*results1, *results2]:
         for hit in hits:
             if hit.document_id and hit.document_id not in seen:
                 seen[hit.document_id] = hit
