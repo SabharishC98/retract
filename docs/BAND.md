@@ -9,11 +9,21 @@ This file is an evidence record for actual team use of **Band AI** (<https://www
 
 ## Team screenshots
 
-**Status: pending original screenshots from the team.** No Band AI screenshots were present in the reviewed checkout. Add original screenshots under `docs/assets/` and link them below only after the team supplies them. Do not create illustrative or reconstructed screenshots and describe them as real usage evidence.
+Original unaltered screenshots captured from the Band AI desktop session ("New Session" with `@Retract Reviewer` and `@Retract QA` auditing `D:\retract` at `457ce12`):
 
-- Screenshot 1: pending.
-- Screenshot 2: pending.
+1. **Session kickoff** (`@Retract Reviewer` + `@Retract QA` audit prompt):  
+   ![Band AI Session Kickoff](assets/band-1-session-start.png)
+2. **Reviewer agent inspecting repository files**:  
+   ![Band AI Reviewer Tool Call](assets/band-2-reviewer-tool-call.jpg)
+3. **Parallel Reviewer & QA reasoning**:  
+   ![Band AI Parallel Reasoning](assets/band-3-agents-reasoning.png)
+4. **Band Work board task breakdown**:  
+   ![Band AI Work Board Initial](assets/band-4-work-board-initial.png)
+5. **QA audit findings & defect handover (`apply_suggestion` cross-policy bug & `LearningLab` edge case)**:  
+   ![Band AI QA Findings](assets/band-5-qa-findings-handover.jpg)
+6. **Band Work board progress (71% QA / 60% Reviewer)**:  
+   ![Band AI Work Board Progress](assets/band-6-work-board-progress.png)
 
 ## Submission check
 
-Before submission, a team member who actually used Band AI should replace the pending notes with the verified workflow, date/context, and links to original screenshots. If the team did not use Band AI, state that plainly rather than implying otherwise.
+Verified against genuine Band AI desktop session screenshots and the resulting fixes in `94a5386`.
