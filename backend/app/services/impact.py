@@ -109,20 +109,20 @@ async def analyze(
             "message": "Memory is OFF: Hindsight recall is disabled, so 0 historical promise candidates were discovered. Existing Memory ON cases were not overwritten.",
         }
 
-    old_policy = db.scalar(
-        select(Policy).where(Policy.key == change.policy_key, Policy.version == change.old_version)
-    )
-    new_policy = db.scalar(
-        select(Policy).where(Policy.key == change.policy_key, Policy.version == change.new_version)
-    )
-    if not old_policy or not new_policy:
-        raise NotFoundError("Associated policy versions not found")
-
     change.status = "running"
     change.error = None
     db.commit()
 
     try:
+        old_policy = db.scalar(
+            select(Policy).where(Policy.key == change.policy_key, Policy.version == change.old_version)
+        )
+        new_policy = db.scalar(
+            select(Policy).where(Policy.key == change.policy_key, Policy.version == change.new_version)
+        )
+        if not old_policy or not new_policy:
+            raise NotFoundError("Associated policy versions not found")
+
         hits = await find_candidates(memory, change, old_policy, new_policy)
         doc_ids = [h.document_id for h in hits]
 

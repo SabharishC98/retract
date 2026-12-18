@@ -324,3 +324,21 @@ async def test_reanalyze_preserves_reviewed_cases(db_session, fake_memory, fake_
     assert case.decision_reason == "Confirmed"
     assert case.draft == original_draft
 
+
+@pytest.mark.asyncio
+async def test_analyze_missing_policies_marks_change_failed(db_session, fake_memory, fake_llm):
+    from app.errors import NotFoundError
+    from app.models import Change
+
+    orphan = Change(policy_key="missing-policy", old_version=1, new_version=2, status="running")
+    db_session.add(orphan)
+    db_session.commit()
+
+    with pytest.raises(NotFoundError):
+        await impact.analyze(db_session, fake_memory, fake_llm, orphan.id, use_memory=True)
+
+    db_session.refresh(orphan)
+    assert orphan.status == "failed"
+    assert orphan.error is not None
+
+

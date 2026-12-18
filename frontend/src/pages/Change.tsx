@@ -6,12 +6,17 @@ import { BlastRadiusGraph } from "../components/BlastRadiusGraph";
 import { MemoryToggle } from "../components/MemoryToggle";
 import type { AnalyzeResponse, CaseListItem, ChangeRecord, Policy } from "../types";
 
+function toLocalDateTimeInputValue(d: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function Change() {
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [changes, setChanges] = useState<ChangeRecord[]>([]);
   const [selectedKey, setSelectedKey] = useState<string>("");
   const [newText, setNewText] = useState<string>("");
-  const [effectiveAt, setEffectiveAt] = useState<string>(new Date().toISOString().slice(0, 16));
+  const [effectiveAt, setEffectiveAt] = useState<string>(() => toLocalDateTimeInputValue());
   const [useMemory, setUseMemory] = useState<boolean>(true);
   const [analyzeNote, setAnalyzeNote] = useState<AnalyzeResponse | null>(null);
   const [featuredCases, setFeaturedCases] = useState<CaseListItem[]>([]);
@@ -27,12 +32,6 @@ export function Change() {
       const activePol = pols.find((p) => p.active) || pols[0];
       setSelectedKey(activePol.key);
       setNewText(activePol.text);
-    }
-    const analyzed = chgs.find((c) => c.counts.total > 0) || chgs[0];
-    if (analyzed) {
-      api.listChangeCases(analyzed.id).then(setFeaturedCases).catch(() => setFeaturedCases([]));
-    } else {
-      setFeaturedCases([]);
     }
   }
 
@@ -52,6 +51,30 @@ export function Change() {
     }, 1500);
     return () => clearInterval(timer);
   }, [changes]);
+
+  const featuredChange = changes.find((c) => c.counts.total > 0) || changes[0] || null;
+  const featuredChangeId = featuredChange?.id ?? null;
+  const featuredChangeStatus = featuredChange?.status ?? null;
+  const featuredChangeTotal = featuredChange?.counts.total ?? 0;
+
+  useEffect(() => {
+    if (!featuredChangeId) {
+      setFeaturedCases([]);
+      return;
+    }
+    let active = true;
+    api
+      .listChangeCases(featuredChangeId)
+      .then((list) => {
+        if (active) setFeaturedCases(list);
+      })
+      .catch(() => {
+        if (active) setFeaturedCases([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [featuredChangeId, featuredChangeStatus, featuredChangeTotal]);
 
   const nowMs = Date.now();
   const activePolicies = Object.values(
@@ -124,9 +147,9 @@ export function Change() {
         </div>
       )}
 
-      {(changes.find((c) => c.counts.total > 0) || changes[0]) && (
+      {featuredChange && (
         <BlastRadiusGraph
-          change={(changes.find((c) => c.counts.total > 0) || changes[0])!}
+          change={featuredChange}
           cases={featuredCases}
           memoryEnabled={useMemory}
         />

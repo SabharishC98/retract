@@ -220,3 +220,67 @@ async def test_rejects_approving_or_sending_empty_unaffected_or_stale(db_session
     db_session.commit()
     with pytest.raises(ConflictError):
         await drafts.send(db_session, fake_memory, empty_case.id)
+
+
+@pytest.mark.asyncio
+async def test_apply_suggestion_cross_policy_uses_change_old_version(db_session, fake_memory, fake_llm):
+    cust = Customer(name="CrossCust", plan="Pro", deal_value=50000.0)
+    db_session.add(cust)
+    db_session.commit()
+
+    old_p = Policy(
+        key="sso-policy",
+        version=1,
+        text="ORIGINAL_V1_SSO_TEXT",
+        effective_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        active=False,
+    )
+    new_p = Policy(
+        key="sso-policy",
+        version=2,
+        text="UPDATED_V2_SSO_TEXT",
+        effective_at=datetime(2026, 12, 31, tzinfo=timezone.utc),
+        active=True,
+    )
+    # Misfiled promise: policy_key is refund-policy, policy_version=2 collides with sso-policy new_version
+    misfiled = Promise(
+        customer_id=cust.id,
+        conversation_id="c-cross",
+        policy_key="refund-policy",
+        policy_version=2,
+        claim="SAML SSO included on Pro",
+        quote="SAML SSO included on Pro",
+        conditional=False,
+        status="live",
+        document_id="promise:c-cross:1:1",
+    )
+    ch = Change(policy_key="sso-policy", old_version=1, new_version=2, status="done")
+    db_session.add_all([old_p, new_p, misfiled, ch])
+    db_session.commit()
+
+    c = Case(
+        change_id=ch.id,
+        promise_id=misfiled.id,
+        verdict="affected",
+        reason="Conflict",
+        risk_score=70.0,
+        draft="Initial draft",
+        status="open",
+    )
+    db_session.add(c)
+    db_session.commit()
+
+    await fake_memory.retain(
+        content="Past decision: grandfather Pro SSO.",
+        document_id="decision:0",
+        tags=["kind:decision", "policy:sso-policy"],
+    )
+
+    fake_llm.last_user_prompts.clear()
+    await drafts.apply_suggestion(db_session, fake_memory, fake_llm, c.id)
+
+    draft_prompts = [p for p in fake_llm.last_user_prompts if "What was previously told" in p]
+    assert len(draft_prompts) == 1
+    assert "Old Policy (sso-policy v1): ORIGINAL_V1_SSO_TEXT" in draft_prompts[0]
+    assert "New Policy (sso-policy v2" in draft_prompts[0]
+

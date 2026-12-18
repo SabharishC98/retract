@@ -110,7 +110,14 @@ export function DraftEditor({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={saving || !reason.trim() || !actor.trim()}
+              disabled={saving || !reason.trim() || !actor.trim() || !item.draft.trim() || item.verdict === "unaffected"}
+              title={
+                item.verdict === "unaffected"
+                  ? "Unaffected cases do not require remediation approval"
+                  : !item.draft.trim()
+                  ? "Write a non-empty draft before approving"
+                  : undefined
+              }
               onClick={() => onDecide("approve", reason.trim(), actor.trim())}
               className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-navy/90 disabled:opacity-40"
             >

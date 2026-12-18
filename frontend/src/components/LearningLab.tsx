@@ -76,7 +76,7 @@ export function LearningLab() {
     try {
       const [detail, mem] = await Promise.all([
         api.getCase(caseB.id),
-        api.searchMemory(caseB.claim, "decision"),
+        api.searchMemory(caseB.claim.slice(0, 500), "decision"),
       ]);
       setBeforeDetail(detail);
       setRecalledDecisions(mem.hits);
@@ -102,11 +102,12 @@ export function LearningLab() {
         actor: actor.trim(),
       });
       setDecisionSaved(`Retained decision:${caseA.id} (${action.toUpperCase()}) in Hindsight`);
-      const mem = await api.searchMemory(caseA.claim, "decision");
+      const mem = await api.searchMemory(caseA.claim.slice(0, 500), "decision");
       setRecalledDecisions(mem.hits);
       if (selectedChangeId) {
         const refreshed = await api.listChangeCases(selectedChangeId);
-        setCases(refreshed.filter((c) => c.verdict === "affected" || c.id === caseA.id || c.id === caseB?.id));
+        const affected = refreshed.filter((c) => c.verdict === "affected");
+        setCases(affected.length >= 2 ? affected : refreshed);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to retain decision");
@@ -122,7 +123,7 @@ export function LearningLab() {
     try {
       const [detail, mem] = await Promise.all([
         api.getCase(caseB.id),
-        api.searchMemory(caseB.claim, "decision"),
+        api.searchMemory(caseB.claim.slice(0, 500), "decision"),
       ]);
       setAfterDetail(detail);
       setRecalledDecisions(mem.hits);
@@ -186,8 +187,15 @@ export function LearningLab() {
               id="lab-case-a"
               value={caseAId ?? ""}
               onChange={(e) => {
-                setCaseAId(Number(e.target.value));
+                const nextA = Number(e.target.value);
+                setCaseAId(nextA);
                 setDecisionSaved(null);
+                if (nextA === caseBId) {
+                  const fallbackB = cases.find((c) => c.id !== nextA)?.id ?? null;
+                  setCaseBId(fallbackB);
+                  setBeforeDetail(null);
+                  setAfterDetail(null);
+                }
               }}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-navy focus:outline-none"
             >
@@ -298,7 +306,15 @@ export function LearningLab() {
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={!caseA || caseA.status !== "open" || !actor.trim() || !reason.trim() || runningStep !== null}
+              disabled={
+                !caseA ||
+                caseA.status !== "open" ||
+                caseA.verdict === "unaffected" ||
+                !caseA.draft.trim() ||
+                !actor.trim() ||
+                !reason.trim() ||
+                runningStep !== null
+              }
               onClick={() => void handleRetainDecision("approve")}
               className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-navy px-2.5 py-2 text-xs font-semibold text-white hover:bg-navy/90 disabled:opacity-40"
             >

@@ -70,8 +70,14 @@ async def apply_suggestion(
     if not promise or not customer or not change:
         raise NotFoundError(f"Case {case_id} context not found")
 
-    old_policy = db.scalar(
-        select(Policy).where(Policy.key == change.policy_key, Policy.version == promise.policy_version)
+    old_policy = (
+        db.scalar(
+            select(Policy).where(
+                Policy.key == change.policy_key, Policy.version == promise.policy_version
+            )
+        )
+        if promise.policy_key == change.policy_key
+        else None
     ) or db.scalar(
         select(Policy).where(Policy.key == change.policy_key, Policy.version == change.old_version)
     )

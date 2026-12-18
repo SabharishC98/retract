@@ -169,4 +169,4 @@ Feature scope is frozen for this release. Further work should be limited to corr
 - `POST /api/cases/{id}/send` is a **simulated send**. It records `status = "sent"` in SQLite, marks the promise `corrected`, and retains the correction in Hindsight; it does not transmit email.
 - `VITE_APP_KEY` is embedded in the frontend bundle and is a demo gate, not production authentication.
 - `hindsight-client==1.3.2` `areflect` uses `include_facts=True` and reads `resp.based_on.memories`, resolving a missing `document_id` via recall (see [docs/DECISIONS.md](docs/DECISIONS.md)).
-- [docs/BAND.md](docs/BAND.md) records verified Band AI usage and original team screenshots only; its evidence is still pending team input.
+- [docs/BAND.md](docs/BAND.md) records the verified Band AI collaborative code-review pass (which reached Band agent usage limits midway through the review); team screenshots remain pending.
